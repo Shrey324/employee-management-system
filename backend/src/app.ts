@@ -1,0 +1,33 @@
+import express, { type NextFunction, type Request, type Response } from "express";
+import cors from "cors";
+import { prisma } from "./lib/prisma";
+
+export const app = express();
+
+app.disable("x-powered-by");
+app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:8080" }));
+app.use(express.json({ limit: "1mb" }));
+
+app.get("/api/health/live", (_request: Request, response: Response) => {
+  response.status(200).json({ status: "ok" });
+});
+
+app.get("/api/health", async (_request: Request, response: Response, next: NextFunction) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    response.status(200).json({ status: "ok", database: "connected" });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use((_request: Request, response: Response) => {
+  response.status(404).json({ error: "Route not found" });
+});
+
+app.use((error: unknown, _request: Request, response: Response, _next: NextFunction) => {
+  console.error(error);
+  response.status(500).json({
+    error: "Internal server error",
+  });
+});

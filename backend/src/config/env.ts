@@ -6,6 +6,7 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().positive().default(5000),
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32),
+  JWT_ACCESS_TOKEN_EXPIRES_IN: z.coerce.number().int().positive().default(900),
 });
 
 const parsedEnvironment = environmentSchema.safeParse(process.env);

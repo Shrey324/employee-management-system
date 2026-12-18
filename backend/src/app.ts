@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import cors from "cors";
 import { prisma } from "./lib/prisma";
 import { authRouter } from "./routes/auth.routes";
+import { employeeRouter } from "./routes/employee.routes";
 
 export const app = express();
 
@@ -9,6 +10,7 @@ app.disable("x-powered-by");
 app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:8080" }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", authRouter);
+app.use("/api/employees", employeeRouter);
 
 app.get("/api/health/live", (_request: Request, response: Response) => {
   response.status(200).json({ status: "ok" });

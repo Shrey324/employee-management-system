@@ -4,10 +4,18 @@ import { prisma } from "./lib/prisma";
 import { authRouter } from "./routes/auth.routes";
 import { employeeRouter } from "./routes/employee.routes";
 
+const allowedOrigins = new Set([
+  "http://localhost:5173",
+  "http://localhost:8080",
+]);
+if (process.env.FRONTEND_URL) {
+  allowedOrigins.add(process.env.FRONTEND_URL);
+}
+
 export const app = express();
 
 app.disable("x-powered-by");
-app.use(cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:8080" }));
+app.use(cors({ origin: [...allowedOrigins] }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", authRouter);
 app.use("/api/employees", employeeRouter);

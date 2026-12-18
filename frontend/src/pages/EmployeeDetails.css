@@ -1,0 +1,523 @@
+.employee-details-page {
+  display: grid;
+  gap: 1.15rem;
+  color: #233550;
+  text-align: left;
+}
+
+.employee-details-back {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.45rem;
+  color: #456b94;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.employee-details-back:hover {
+  color: #1f4d80;
+  text-decoration: underline;
+}
+
+.employee-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.employee-details-eyebrow {
+  color: #4a78a9;
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.employee-details-heading h2 {
+  margin: 0.3rem 0 0.25rem;
+  color: #1b304c;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.employee-details-heading p {
+  color: #718096;
+  font-size: 0.82rem;
+}
+
+.employee-details-heading p span {
+  padding: 0 0.25rem;
+}
+
+.employee-details-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.employee-details-edit-button,
+.employee-details-state-actions button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #1f4d80;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  background: #1f4d80;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.employee-details-edit-button:hover:not(:disabled),
+.employee-details-state-actions button:hover {
+  border-color: #183d68;
+  background: #183d68;
+}
+
+.employee-details-edit-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.employee-details-edit-button:focus-visible,
+.employee-details-cancel-button:focus-visible,
+.employee-details-state-actions button:focus-visible {
+  outline: 3px solid rgba(75, 131, 194, 0.28);
+  outline-offset: 2px;
+}
+
+.employee-details-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #d3ebdd;
+  border-radius: 9px;
+  padding: 0.75rem 0.9rem;
+  background: #eff8f2;
+  color: #36734e;
+  font-size: 0.82rem;
+}
+
+.employee-details-success button {
+  border: 0;
+  padding: 0.1rem 0.3rem;
+  background: transparent;
+  color: #36734e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.employee-status-management {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  padding: 1.15rem 1.3rem;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.025);
+}
+
+.employee-status-management-copy h3 {
+  margin: 0.25rem 0;
+  color: #273b55;
+  font-size: 0.92rem;
+  font-weight: 680;
+}
+
+.employee-status-management-copy p {
+  color: #718096;
+  font-size: 0.76rem;
+}
+
+.employee-status-management-copy p strong {
+  color: #344860;
+  font-weight: 700;
+}
+
+.employee-status-management-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.employee-status-management-controls label {
+  color: #6d7b8d;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.employee-status-management-controls select {
+  min-height: 38px;
+  max-width: 190px;
+  border: 1px solid #d9e2ec;
+  border-radius: 7px;
+  padding: 0 1.8rem 0 0.6rem;
+  background: #fff;
+  color: #344860;
+  font: inherit;
+  font-size: 0.74rem;
+}
+
+.employee-status-management-controls select:focus-visible {
+  border-color: #6090c2;
+  outline: 3px solid rgba(75, 131, 194, 0.15);
+}
+
+.employee-status-management-error,
+.employee-status-management-success {
+  grid-column: 1 / -1;
+  margin: 0;
+  border-radius: 7px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.employee-status-management-error {
+  border: 1px solid #f0c7ca;
+  background: #fff5f5;
+  color: #9f343e;
+}
+
+.employee-status-management-success {
+  border: 1px solid #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.employee-status-confirmation-backdrop {
+  position: fixed;
+  z-index: 110;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(18, 35, 56, 0.48);
+}
+
+.employee-status-confirmation {
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  border: 1px solid #e1e8f0;
+  border-radius: 14px;
+  padding: 1.4rem;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(13, 30, 51, 0.24);
+  text-align: left;
+}
+
+.employee-status-confirmation h3 {
+  margin: 0 0 0.55rem;
+  color: #1b304c;
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.employee-status-confirmation p {
+  color: #66788e;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.employee-status-confirmation p strong {
+  color: #2b3f59;
+}
+
+.employee-status-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.employee-details-card {
+  overflow: hidden;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.025);
+}
+
+.employee-details-card-heading {
+  border-bottom: 1px solid #edf0f4;
+  padding: 1.15rem 1.3rem;
+}
+
+.employee-details-card-heading h3 {
+  margin: 0;
+  color: #273b55;
+  font-size: 0.95rem;
+  font-weight: 680;
+}
+
+.employee-details-card-heading p {
+  margin-top: 0.25rem;
+  color: #8390a0;
+  font-size: 0.74rem;
+}
+
+.employee-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0.4rem 1.3rem 1rem;
+}
+
+.employee-details-grid > div {
+  min-width: 0;
+  border-bottom: 1px solid #f0f2f5;
+  padding: 0.85rem 0.5rem 0.85rem 0;
+}
+
+.employee-details-grid dt {
+  margin-bottom: 0.35rem;
+  color: #8290a1;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.employee-details-grid dd {
+  margin: 0;
+  color: #2b3f59;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.employee-details-grid dd a {
+  color: #32699f;
+  text-decoration: none;
+}
+
+.employee-details-grid dd a:hover {
+  text-decoration: underline;
+}
+
+.employee-details-address {
+  grid-column: 1 / -1;
+}
+
+.employee-details-state {
+  display: grid;
+  min-height: 260px;
+  align-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  padding: 1.5rem;
+  background: #fff;
+  color: #718096;
+  text-align: center;
+}
+
+.employee-details-state h2 {
+  margin: 0;
+  color: #1b304c;
+  font-size: 1.2rem;
+}
+
+.employee-details-state p {
+  max-width: 520px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.employee-details-state-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.45rem;
+}
+
+.employee-details-state-actions a {
+  color: #32699f;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.employee-details-state-actions a:hover {
+  text-decoration: underline;
+}
+
+.employee-details-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #dce8f5;
+  border-top-color: #32699f;
+  border-radius: 50%;
+  animation: employee-details-spin 750ms linear infinite;
+}
+
+@keyframes employee-details-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.employee-details-edit-form {
+  padding: 1.1rem 1.3rem 1.25rem;
+}
+
+.employee-details-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.employee-details-edit-field {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.employee-details-edit-field label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: #2b3d56;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.employee-details-required,
+.employee-details-optional {
+  color: #8a97a7;
+  font-size: 0.61rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.employee-details-required {
+  color: #4a78a9;
+}
+
+.employee-details-edit-field input,
+.employee-details-edit-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid #d9e2ec;
+  border-radius: 7px;
+  padding: 0.5rem 0.65rem;
+  background: #fff;
+  color: #253953;
+  font: inherit;
+  font-size: 0.77rem;
+}
+
+.employee-details-edit-field input:focus,
+.employee-details-edit-field select:focus {
+  border-color: #6090c2;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(75, 131, 194, 0.12);
+}
+
+.employee-details-edit-field input[aria-invalid="true"] {
+  border-color: #c94b55;
+}
+
+.employee-details-field-hint,
+.employee-details-field-error {
+  color: #8190a2;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+
+.employee-details-field-error {
+  color: #b13d48;
+}
+
+.employee-details-update-error {
+  margin-top: 1rem;
+  border: 1px solid #f0c7ca;
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  background: #fff5f5;
+  color: #9f343e;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.employee-details-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid #edf0f4;
+  padding-top: 1rem;
+}
+
+.employee-details-cancel-button {
+  min-height: 38px;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  background: #fff;
+  color: #53667d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.employee-details-cancel-button:hover:not(:disabled) {
+  background: #f6f8fb;
+}
+
+.employee-details-cancel-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+  .employee-details-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .employee-details-heading-actions {
+    flex-wrap: wrap;
+  }
+
+  .employee-status-management {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-status-management-controls {
+    flex-wrap: wrap;
+  }
+
+  .employee-details-grid,
+  .employee-details-edit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-details-address {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employee-details-spinner {
+    animation-duration: 1.5s;
+  }
+}

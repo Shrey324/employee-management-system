@@ -1,0 +1,131 @@
+.dashboard-page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.dashboard-welcome-card {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border: 1px solid #e2eaf3;
+  border-radius: 16px;
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(201, 222, 247, 0.45), transparent 16rem),
+    #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.035);
+}
+
+.dashboard-eyebrow {
+  color: #4a78a9;
+  font-size: 0.67rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.dashboard-welcome-card h2 {
+  margin: 0.55rem 0 0.45rem;
+  color: #1b304c;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-welcome-card p {
+  max-width: 590px;
+  color: #718096;
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.dashboard-role-badge {
+  flex: 0 0 auto;
+  border: 1px solid #dce8f5;
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+  background: #f2f7fd;
+  color: #2f6399;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.dashboard-overview-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  border: 1px solid #e5eaf0;
+  border-radius: 14px;
+  padding: 1.4rem;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.025);
+}
+
+.dashboard-overview-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 11px;
+  background: #edf4fc;
+  color: #2b6098;
+}
+
+.dashboard-overview-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.dashboard-overview-card h3 {
+  margin: 0.1rem 0 0.4rem;
+  color: #273b55;
+  font-size: 0.95rem;
+  font-weight: 680;
+}
+
+.dashboard-overview-card p {
+  max-width: 720px;
+  color: #788699;
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.dashboard-placeholder-card {
+  border: 1px solid #e4eaf1;
+  border-radius: 14px;
+  padding: clamp(1.4rem, 3vw, 2rem);
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.025);
+}
+
+.dashboard-placeholder-card h2 {
+  margin: 0.35rem 0 0.5rem;
+  color: #1b304c;
+  font-size: 1.45rem;
+  font-weight: 670;
+  letter-spacing: -0.035em;
+}
+
+.dashboard-placeholder-card p {
+  max-width: 650px;
+  color: #718096;
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+@media (max-width: 560px) {
+  .dashboard-welcome-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .dashboard-overview-card {
+    gap: 0.75rem;
+    padding: 1.1rem;
+  }
+}

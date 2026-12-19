@@ -11,7 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import type { UserRole } from "../services/auth.service";
 import "./DashboardLayout.css";
 
-type NavigationIconName = "dashboard" | "employees" | "profile";
+type NavigationIconName = "attendance" | "dashboard" | "employees" | "profile";
 
 interface NavigationItem {
   label: string;
@@ -38,6 +38,7 @@ const roleLabels: Record<UserRole, string> = {
 
 function NavigationIcon({ name }: { name: NavigationIconName }) {
   const paths: Record<NavigationIconName, string> = {
+    attendance: "M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
     dashboard: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
     employees:
       "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
@@ -74,6 +75,9 @@ function getDisplayInitials(name: string): string {
 }
 
 function getPageTitle(pathname: string): string {
+  if (pathname === "/attendance" || pathname.startsWith("/attendance/")) {
+    return "Attendance Management";
+  }
   if (pathname === "/employees") return "Employee management";
   if (pathname === "/departments" || pathname.startsWith("/departments/")) {
     return "Departments";
@@ -138,6 +142,11 @@ export function DashboardLayout() {
       label: "Departments",
       to: "/departments",
       icon: "employees",
+    });
+    navigationItems.push({
+      label: "Attendance",
+      to: "/attendance",
+      icon: "attendance",
     });
   } else if (user?.role === "EMPLOYEE") {
     navigationItems.push({

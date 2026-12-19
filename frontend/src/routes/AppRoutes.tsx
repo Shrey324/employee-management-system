@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { DashboardLayout } from "../components/DashboardLayout";
+import Attendance from "../pages/Attendance";
+import AttendanceDetails from "../pages/AttendanceDetails";
 import Dashboard from "../pages/Dashboard";
 import Departments from "../pages/Departments";
 import DepartmentDetails from "../pages/DepartmentDetails";
@@ -53,6 +55,8 @@ export function AppRoutes() {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route element={<RoleProtectedRoute allowedRoles={["ADMIN", "HR"]} />}>
+              <Route path="/attendance/:id" element={<AttendanceDetails />} />
+              <Route path="/attendance" element={<Attendance />} />
               <Route path="/employees" element={<Employees />} />
               <Route path="/employees/:id" element={<EmployeeDetails />} />
               <Route path="/departments" element={<Departments />} />

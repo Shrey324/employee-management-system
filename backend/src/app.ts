@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import { prisma } from "./lib/prisma";
+import { attendanceRouter } from "./routes/attendance.routes";
 import { authRouter } from "./routes/auth.routes";
 import { departmentRouter } from "./routes/department.routes";
 import { employeeRouter } from "./routes/employee.routes";
@@ -19,6 +20,7 @@ app.disable("x-powered-by");
 app.use(cors({ origin: [...allowedOrigins] }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", authRouter);
+app.use("/api/attendance", attendanceRouter);
 app.use("/api/departments", departmentRouter);
 app.use("/api/employees", employeeRouter);
 

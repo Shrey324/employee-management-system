@@ -63,6 +63,20 @@ export const updateEmployeeSchema = employeeFieldsSchema.partial().superRefine((
   validateEmploymentDates(employee, context);
 });
 
+export const updateMyEmployeeProfileSchema = z
+  .object({
+    phone: z
+      .string()
+      .regex(/^\d{10}$/, { message: "Mobile number must be exactly 10 digits." })
+      .nullable()
+      .optional(),
+    address: z.string().trim().min(1).max(500).nullable().optional(),
+  })
+  .strict()
+  .refine((profile) => Object.keys(profile).length > 0, {
+    message: "At least one profile field must be provided",
+  });
+
 export const employeeIdParamsSchema = z.object({
   id: z.string().uuid(),
 });
@@ -82,5 +96,6 @@ export const listEmployeesQuerySchema = z.object({
 
 export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>;
 export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
+export type UpdateMyEmployeeProfileInput = z.infer<typeof updateMyEmployeeProfileSchema>;
 export type EmployeeIdParams = z.infer<typeof employeeIdParamsSchema>;
 export type ListEmployeesQuery = z.infer<typeof listEmployeesQuerySchema>;

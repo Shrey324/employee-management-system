@@ -9,12 +9,14 @@ import {
   getEmployeeByUserId,
   getEmployees as findEmployees,
   updateEmployee as updateEmployeeRecord,
+  updateMyEmployeeProfile as updateMyEmployeeProfileRecord,
   updateEmployeeStatus as updateEmployeeRecordStatus,
 } from "../services/employee.service";
 import {
   createEmployeeSchema,
   employeeIdParamsSchema,
   listEmployeesQuerySchema,
+  updateMyEmployeeProfileSchema,
   updateEmployeeSchema,
 } from "../validation/employee.validation";
 
@@ -115,6 +117,34 @@ export async function getMyEmployeeProfile(
 
   try {
     const employee = await getEmployeeByUserId(request.authUser.id);
+    response.status(200).json({ data: employee });
+  } catch (error) {
+    forwardOrRespondWithServiceError(error, response, next);
+  }
+}
+
+export async function updateMyEmployeeProfile(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  const authenticatedUser = request.authUser;
+  if (!authenticatedUser) {
+    response.status(401).json({ error: "Authentication required" });
+    return;
+  }
+
+  const parsedBody = updateMyEmployeeProfileSchema.safeParse(request.body);
+  if (!parsedBody.success) {
+    respondWithValidationError(response, parsedBody.error);
+    return;
+  }
+
+  try {
+    const employee = await updateMyEmployeeProfileRecord(
+      authenticatedUser.id,
+      parsedBody.data,
+    );
     response.status(200).json({ data: employee });
   } catch (error) {
     forwardOrRespondWithServiceError(error, response, next);

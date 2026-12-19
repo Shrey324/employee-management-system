@@ -74,15 +74,18 @@ function getDisplayInitials(name: string): string {
   return initials || "T";
 }
 
-function getPageTitle(pathname: string): string {
+function getPageTitle(pathname: string, role?: UserRole): string {
   if (pathname === "/attendance" || pathname.startsWith("/attendance/")) {
-    return "Attendance Management";
+    return pathname === "/attendance" && role === "EMPLOYEE"
+      ? "My Attendance"
+      : "Attendance Management";
   }
   if (pathname === "/employees") return "Employee management";
   if (pathname === "/departments" || pathname.startsWith("/departments/")) {
     return "Departments";
   }
   if (pathname === "/profile") return "My profile";
+  if (pathname === "/my-onboarding") return "My Onboarding";
   return "Dashboard";
 }
 
@@ -154,6 +157,16 @@ export function DashboardLayout() {
       icon: "employees",
     });
   } else if (user?.role === "EMPLOYEE") {
+    navigationItems.push({
+      label: "My Attendance",
+      to: "/attendance",
+      icon: "attendance",
+    });
+    navigationItems.push({
+      label: "My Onboarding",
+      to: "/my-onboarding",
+      icon: "employees",
+    });
     navigationItems.push({
       label: "My profile",
       to: "/profile",
@@ -240,7 +253,7 @@ export function DashboardLayout() {
             </button>
             <div className="dashboard-heading">
               <span>TERMGRID WORKSPACE</span>
-              <h1>{getPageTitle(location.pathname)}</h1>
+              <h1>{getPageTitle(location.pathname, user?.role)}</h1>
             </div>
           </div>
 

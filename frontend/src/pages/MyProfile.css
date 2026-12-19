@@ -1,0 +1,397 @@
+.my-profile-page {
+  display: grid;
+  gap: 1.15rem;
+  color: #233550;
+  text-align: left;
+}
+
+.my-profile-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.my-profile-eyebrow {
+  color: #4a78a9;
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.my-profile-heading h2 {
+  margin: 0.3rem 0 0.25rem;
+  color: #1b304c;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-weight: 680;
+  letter-spacing: -0.045em;
+}
+
+.my-profile-heading p {
+  color: #718096;
+  font-size: 0.82rem;
+}
+
+.my-profile-edit-button,
+.my-profile-save-button,
+.my-profile-state button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #1f4d80;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  background: #1f4d80;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.my-profile-edit-button:hover,
+.my-profile-save-button:hover:not(:disabled),
+.my-profile-state button:hover {
+  border-color: #183d68;
+  background: #183d68;
+}
+
+.my-profile-edit-button:focus-visible,
+.my-profile-save-button:focus-visible,
+.my-profile-cancel-button:focus-visible,
+.my-profile-state button:focus-visible {
+  outline: 3px solid rgba(75, 131, 194, 0.28);
+  outline-offset: 2px;
+}
+
+.my-profile-save-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.my-profile-card {
+  overflow: hidden;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.025);
+}
+
+.my-profile-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #edf0f4;
+  padding: 1.15rem 1.3rem;
+}
+
+.my-profile-card-heading h3 {
+  margin: 0;
+  color: #273b55;
+  font-size: 0.95rem;
+  font-weight: 680;
+}
+
+.my-profile-card-heading p {
+  margin-top: 0.25rem;
+  color: #8390a0;
+  font-size: 0.74rem;
+}
+
+.my-profile-status {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.my-profile-status-active {
+  border-color: #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.my-profile-status-onboarding {
+  border-color: #d9e7f6;
+  background: #f0f6fc;
+  color: #3a6e9f;
+}
+
+.my-profile-status-notice-period {
+  border-color: #f0e2c8;
+  background: #fcf7ed;
+  color: #92703a;
+}
+
+.my-profile-status-exited {
+  border-color: #f0d7d9;
+  background: #fcf1f2;
+  color: #9b555b;
+}
+
+.my-profile-form {
+  padding: 0.4rem 1.3rem 1.15rem;
+}
+
+.my-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.my-profile-grid > div {
+  min-width: 0;
+  border-bottom: 1px solid #f0f2f5;
+  padding: 0.85rem 0.5rem 0.85rem 0;
+}
+
+.my-profile-grid dt {
+  margin-bottom: 0.35rem;
+  color: #8290a1;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.my-profile-grid dd {
+  margin: 0;
+  color: #2b3f59;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.my-profile-grid dd a {
+  color: #32699f;
+  text-decoration: none;
+}
+
+.my-profile-grid dd a:hover {
+  text-decoration: underline;
+}
+
+.my-profile-address {
+  grid-column: 1 / -1;
+}
+
+.my-profile-edit-field dt label {
+  color: #2b3d56;
+  font-weight: 650;
+}
+
+.my-profile-edit-field dd {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.my-profile-edit-field input,
+.my-profile-edit-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #d9e2ec;
+  border-radius: 7px;
+  padding: 0.55rem 0.65rem;
+  background: #fff;
+  color: #253953;
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.my-profile-edit-field input {
+  min-height: 39px;
+}
+
+.my-profile-edit-field textarea {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.my-profile-edit-field input:focus,
+.my-profile-edit-field textarea:focus {
+  border-color: #6090c2;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(75, 131, 194, 0.12);
+}
+
+.my-profile-edit-field input[aria-invalid="true"],
+.my-profile-edit-field textarea[aria-invalid="true"] {
+  border-color: #c94b55;
+}
+
+.my-profile-field-error {
+  color: #b13d48;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.my-profile-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.1rem;
+  border-top: 1px solid #edf0f4;
+  padding-top: 0.9rem;
+}
+
+.my-profile-cancel-button {
+  min-height: 38px;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  background: #fff;
+  color: #53667d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.my-profile-cancel-button:hover:not(:disabled) {
+  background: #f6f8fb;
+}
+
+.my-profile-cancel-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.my-profile-success,
+.my-profile-refresh-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 9px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.my-profile-success {
+  border: 1px solid #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.my-profile-success button {
+  border: 0;
+  padding: 0.1rem 0.3rem;
+  background: transparent;
+  color: #36734e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.my-profile-refresh-error {
+  border: 1px solid #f0e2c8;
+  background: #fcf7ed;
+  color: #806334;
+}
+
+.my-profile-refresh-error button {
+  border: 0;
+  background: transparent;
+  color: #1f4d80;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.my-profile-update-error {
+  margin: 0.9rem 0 0;
+  border: 1px solid #f0c7ca;
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  background: #fff5f5;
+  color: #9f343e;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.my-profile-state {
+  display: grid;
+  min-height: 260px;
+  align-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  padding: 1.5rem;
+  background: #fff;
+  color: #718096;
+  text-align: center;
+}
+
+.my-profile-state h2 {
+  margin: 0;
+  color: #1b304c;
+  font-size: 1.2rem;
+}
+
+.my-profile-state p {
+  max-width: 520px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.my-profile-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #dce8f5;
+  border-top-color: #32699f;
+  border-radius: 50%;
+  animation: my-profile-spin 750ms linear infinite;
+}
+
+@keyframes my-profile-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .my-profile-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .my-profile-heading {
+    flex-direction: column;
+  }
+
+  .my-profile-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .my-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .my-profile-address {
+    grid-column: auto;
+  }
+
+  .my-profile-refresh-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-profile-spinner {
+    animation-duration: 1.5s;
+  }
+}

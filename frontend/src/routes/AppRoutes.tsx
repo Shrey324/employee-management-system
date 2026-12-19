@@ -9,9 +9,11 @@ import DepartmentDetails from "../pages/DepartmentDetails";
 import EmployeeDetails from "../pages/EmployeeDetails";
 import Employees from "../pages/Employees";
 import Login from "../pages/Login";
+import MyAttendance from "../pages/MyAttendance";
+import MyOnboarding from "../pages/MyOnboarding";
+import MyProfile from "../pages/MyProfile";
 import Onboarding from "../pages/Onboarding";
 import OnboardingDetails from "../pages/OnboardingDetails";
-import WorkspacePlaceholder from "../pages/WorkspacePlaceholder";
 import type { UserRole } from "../services/auth.service";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -47,6 +49,21 @@ function RoleProtectedRoute({ allowedRoles }: RoleProtectedRouteProps) {
   return <Outlet />;
 }
 
+function AttendancePageForRole() {
+  const { isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return <p>Loading attendance...</p>;
+  }
+  if (user?.role === "EMPLOYEE") {
+    return <MyAttendance />;
+  }
+  if (user?.role === "ADMIN" || user?.role === "HR") {
+    return <Attendance />;
+  }
+  return <Navigate to="/dashboard" replace />;
+}
+
 export function AppRoutes() {
   return (
     <BrowserRouter>
@@ -56,9 +73,9 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/attendance" element={<AttendancePageForRole />} />
             <Route element={<RoleProtectedRoute allowedRoles={["ADMIN", "HR"]} />}>
               <Route path="/attendance/:id" element={<AttendanceDetails />} />
-              <Route path="/attendance" element={<Attendance />} />
               <Route path="/employees" element={<Employees />} />
               <Route path="/employees/:id" element={<EmployeeDetails />} />
               <Route path="/departments" element={<Departments />} />
@@ -67,15 +84,8 @@ export function AppRoutes() {
               <Route path="/onboarding" element={<Onboarding />} />
             </Route>
             <Route element={<RoleProtectedRoute allowedRoles={["EMPLOYEE"]} />}>
-              <Route
-                path="/profile"
-                element={
-                  <WorkspacePlaceholder
-                    title="My profile"
-                    description="Personal profile details will be added in a later step. Your account information is available from the profile menu."
-                  />
-                }
-              />
+              <Route path="/profile" element={<MyProfile />} />
+              <Route path="/my-onboarding" element={<MyOnboarding />} />
             </Route>
           </Route>
         </Route>

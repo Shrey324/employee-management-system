@@ -222,6 +222,31 @@ export async function getOnboardingById(onboardingId: string) {
   return onboarding;
 }
 
+export async function getMyOnboarding(userId: string) {
+  const employee = await prisma.employee.findUnique({
+    where: { userId },
+    select: {
+      onboardings: {
+        orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: onboardingDetailSelect,
+      },
+    },
+  });
+  if (!employee) {
+    throw new OnboardingServiceError("NOT_FOUND", "Employee profile not found");
+  }
+
+  const onboarding = employee.onboardings[0];
+  if (!onboarding) {
+    throw new OnboardingServiceError(
+      "NOT_FOUND",
+      "No onboarding record found for this employee",
+    );
+  }
+  return onboarding;
+}
+
 export async function updateOnboardingTask(
   taskId: string,
   input: UpdateOnboardingTaskInput,

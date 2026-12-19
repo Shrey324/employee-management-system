@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import type {
   CreateEmployeeInput,
   ListEmployeesQuery,
+  UpdateMyEmployeeProfileInput,
   UpdateEmployeeInput,
 } from "../validation/employee.validation";
 
@@ -270,6 +271,25 @@ export async function getEmployeeByUserId(userId: string): Promise<EmployeeRecor
     throw new EmployeeServiceError("NOT_FOUND", "Employee profile not found");
   }
   return employee;
+}
+
+export async function updateMyEmployeeProfile(
+  userId: string,
+  input: UpdateMyEmployeeProfileInput,
+): Promise<EmployeeRecord> {
+  try {
+    const data: Prisma.EmployeeUpdateInput = {};
+    if (input.phone !== undefined) data.phone = input.phone;
+    if (input.address !== undefined) data.address = input.address;
+
+    return await prisma.employee.update({
+      where: { userId },
+      data,
+      select: employeeSelect,
+    });
+  } catch (error) {
+    rethrowMappedPrismaError(error, { missingRecordMessage: "Employee profile not found" });
+  }
 }
 
 export async function createEmployee(input: CreateEmployeeInput): Promise<EmployeeRecord> {

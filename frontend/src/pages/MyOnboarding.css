@@ -1,0 +1,404 @@
+.my-onboarding-page {
+  display: grid;
+  gap: 1.15rem;
+  color: #233550;
+  text-align: left;
+}
+
+.my-onboarding-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.my-onboarding-eyebrow {
+  color: #4a78a9;
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.my-onboarding-heading h2 {
+  margin: 0.3rem 0 0.25rem;
+  color: #1b304c;
+  font-size: clamp(1.45rem, 3vw, 1.85rem);
+  font-weight: 680;
+  letter-spacing: -0.04em;
+}
+
+.my-onboarding-heading p,
+.my-onboarding-card-heading p {
+  color: #718096;
+  font-size: 0.82rem;
+}
+
+.my-onboarding-status {
+  display: inline-flex;
+  min-height: 25px;
+  flex: 0 0 auto;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.my-onboarding-status-pending {
+  border-color: #f0e2c8;
+  background: #fcf7ed;
+  color: #92703a;
+}
+
+.my-onboarding-status-in-progress {
+  border-color: #d9e7f6;
+  background: #f0f6fc;
+  color: #3a6e9f;
+}
+
+.my-onboarding-status-completed {
+  border-color: #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.my-onboarding-status-waived {
+  border-color: #e2e6eb;
+  background: #f4f6f8;
+  color: #6f7c8b;
+}
+
+.my-onboarding-progress-card,
+.my-onboarding-card {
+  overflow: hidden;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 50, 80, 0.025);
+}
+
+.my-onboarding-progress-card {
+  padding: 1.1rem 1.3rem;
+}
+
+.my-onboarding-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.my-onboarding-progress-heading h3,
+.my-onboarding-card-heading h3 {
+  margin: 0;
+  color: #273b55;
+  font-size: 0.95rem;
+  font-weight: 680;
+}
+
+.my-onboarding-progress-heading p {
+  margin-top: 0.25rem;
+  color: #8390a0;
+  font-size: 0.74rem;
+}
+
+.my-onboarding-progress-heading > strong {
+  color: #1f4d80;
+  font-size: 1.35rem;
+  font-weight: 720;
+}
+
+.my-onboarding-progress-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf2f7;
+}
+
+.my-onboarding-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4c83b8;
+  transition: width 180ms ease-out;
+}
+
+.my-onboarding-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #edf0f4;
+  padding: 1.1rem 1.3rem;
+}
+
+.my-onboarding-card-heading p {
+  margin-top: 0.25rem;
+  font-size: 0.74rem;
+}
+
+.my-onboarding-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0.35rem 1.3rem 0.95rem;
+}
+
+.my-onboarding-overview-grid > div {
+  min-width: 0;
+  border-bottom: 1px solid #f0f2f5;
+  padding: 0.8rem 0.7rem 0.8rem 0;
+}
+
+.my-onboarding-overview-grid dt,
+.my-onboarding-task-meta dt {
+  margin-bottom: 0.35rem;
+  color: #8290a1;
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.my-onboarding-overview-grid dd,
+.my-onboarding-task-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #2b3f59;
+  font-size: 0.79rem;
+}
+
+.my-onboarding-overview-grid dd span {
+  color: #718096;
+  font-size: 0.7rem;
+}
+
+.my-onboarding-task-list {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 1rem;
+  list-style: none;
+}
+
+.my-onboarding-task-card {
+  min-width: 0;
+  border: 1px solid #e7ecf2;
+  border-radius: 11px;
+  padding: 1rem 1.1rem;
+  background: #fff;
+}
+
+.my-onboarding-task-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.my-onboarding-task-title {
+  min-width: 0;
+}
+
+.my-onboarding-task-title h4 {
+  margin: 0.25rem 0 0;
+  color: #273b55;
+  font-size: 0.9rem;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+
+.my-onboarding-task-code {
+  color: #8593a5;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.my-onboarding-task-labels {
+  margin-top: 0.6rem;
+}
+
+.my-onboarding-requirement {
+  display: inline-flex;
+  border: 1px solid #e1e6ec;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  background: #f7f8fa;
+  color: #68778a;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.my-onboarding-requirement.is-required {
+  border-color: #d9e7f6;
+  background: #f0f6fc;
+  color: #3a6e9f;
+}
+
+.my-onboarding-task-description {
+  margin: 0.7rem 0 0.9rem;
+  color: #718096;
+  font-size: 0.77rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.my-onboarding-task-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem 1rem;
+  margin: 0.9rem 0 0;
+  border-top: 1px solid #edf0f4;
+  padding: 0.85rem 0 0;
+}
+
+.my-onboarding-task-meta > div {
+  min-width: 0;
+}
+
+.my-onboarding-task-meta dd {
+  font-size: 0.76rem;
+}
+
+.my-onboarding-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 2rem 1rem;
+  color: #758398;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.my-onboarding-empty strong {
+  color: #344860;
+  font-size: 0.9rem;
+}
+
+.my-onboarding-state {
+  display: grid;
+  min-height: 250px;
+  align-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  border: 1px solid #e3e9f0;
+  border-radius: 14px;
+  padding: 1.5rem;
+  background: #fff;
+  color: #718096;
+  text-align: center;
+}
+
+.my-onboarding-state h2 {
+  margin: 0;
+  color: #1b304c;
+  font-size: 1.15rem;
+}
+
+.my-onboarding-state p {
+  max-width: 520px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.my-onboarding-state-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0f6fc;
+  color: #3a6e9f;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.my-onboarding-state-icon.is-error {
+  background: #fcf1f2;
+  color: #9b555b;
+}
+
+.my-onboarding-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #dce8f5;
+  border-top-color: #32699f;
+  border-radius: 50%;
+  animation: my-onboarding-spin 750ms linear infinite;
+}
+
+@keyframes my-onboarding-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.my-onboarding-primary-button {
+  min-height: 36px;
+  margin-top: 0.3rem;
+  border: 1px solid #1f4d80;
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  background: #1f4d80;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.my-onboarding-primary-button:hover {
+  border-color: #183d68;
+  background: #183d68;
+}
+
+.my-onboarding-primary-button:focus-visible {
+  outline: 3px solid rgba(75, 131, 194, 0.25);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .my-onboarding-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .my-onboarding-task-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .my-onboarding-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .my-onboarding-overview-grid,
+  .my-onboarding-task-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .my-onboarding-progress-card {
+    padding: 0.95rem;
+  }
+
+  .my-onboarding-task-list {
+    padding: 0.75rem;
+  }
+
+  .my-onboarding-task-card {
+    padding: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-onboarding-spinner {
+    animation-duration: 1.5s;
+  }
+
+  .my-onboarding-progress-track span {
+    transition: none;
+  }
+}

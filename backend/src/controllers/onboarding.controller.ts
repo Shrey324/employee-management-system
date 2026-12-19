@@ -3,6 +3,7 @@ import type { ZodError } from "zod";
 import {
   getOnboarding as findOnboarding,
   getOnboardingById as findOnboardingById,
+  getMyOnboarding as findMyOnboarding,
   OnboardingServiceError,
   type OnboardingServiceErrorCode,
   updateOnboardingTask as updateOnboardingTaskRecord,
@@ -80,6 +81,25 @@ export async function getOnboardingById(
 
   try {
     const onboarding = await findOnboardingById(parsedParams.data.id);
+    response.status(200).json({ data: onboarding });
+  } catch (error) {
+    forwardOrRespondWithServiceError(error, response, next);
+  }
+}
+
+export async function getMyOnboarding(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  const authenticatedUser = request.authUser;
+  if (!authenticatedUser) {
+    response.status(401).json({ error: "Authentication required" });
+    return;
+  }
+
+  try {
+    const onboarding = await findMyOnboarding(authenticatedUser.id);
     response.status(200).json({ data: onboarding });
   } catch (error) {
     forwardOrRespondWithServiceError(error, response, next);

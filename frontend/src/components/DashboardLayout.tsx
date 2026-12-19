@@ -75,6 +75,9 @@ function getDisplayInitials(name: string): string {
 
 function getPageTitle(pathname: string): string {
   if (pathname === "/employees") return "Employee management";
+  if (pathname === "/departments" || pathname.startsWith("/departments/")) {
+    return "Departments";
+  }
   if (pathname === "/profile") return "My profile";
   return "Dashboard";
 }
@@ -129,6 +132,11 @@ export function DashboardLayout() {
     navigationItems.push({
       label: "Employee management",
       to: "/employees",
+      icon: "employees",
+    });
+    navigationItems.push({
+      label: "Departments",
+      to: "/departments",
       icon: "employees",
     });
   } else if (user?.role === "EMPLOYEE") {

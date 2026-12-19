@@ -1,4 +1,4 @@
-import { ChecklistStatus, EmployeeStatus, Prisma } from "@prisma/client";
+import { AccountStatus, ChecklistStatus, EmployeeStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import type {
   CreateEmployeeInput,
@@ -145,6 +145,19 @@ async function assertManagerExists(
     }
 
     currentManagerId = employeeId ? manager.managerId : null;
+  }
+}
+
+async function disableLinkedUserForExitedEmployee(
+  transaction: Prisma.TransactionClient,
+  userId: string | null,
+  status: EmployeeStatus,
+): Promise<void> {
+  if (status === EmployeeStatus.EXITED && userId) {
+    await transaction.user.update({
+      where: { id: userId },
+      data: { status: AccountStatus.DISABLED },
+    });
   }
 }
 
@@ -397,6 +410,7 @@ export async function updateEmployee(
             id: true,
             hireDate: true,
             employmentEndDate: true,
+            userId: true,
           },
         });
         if (!existingEmployee) {
@@ -439,11 +453,19 @@ export async function updateEmployee(
           data.manager = { connect: { id: input.managerId } };
         }
 
-        return transaction.employee.update({
+        const updatedEmployee = await transaction.employee.update({
           where: { id: employeeId },
           data,
           select: employeeSelect,
         });
+        if (input.status !== undefined) {
+          await disableLinkedUserForExitedEmployee(
+            transaction,
+            existingEmployee.userId,
+            input.status,
+          );
+        }
+        return updatedEmployee;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
@@ -464,12 +486,34 @@ export async function updateEmployeeStatus(
   status: EmployeeStatus,
 ): Promise<EmployeeRecord> {
   try {
-    return await prisma.employee.update({
-      where: { id: employeeId },
-      data: { status },
-      select: employeeSelect,
-    });
+    return await prisma.$transaction(
+      async (transaction) => {
+        const existingEmployee = await transaction.employee.findUnique({
+          where: { id: employeeId },
+          select: { userId: true },
+        });
+        if (!existingEmployee) {
+          throw new EmployeeServiceError("NOT_FOUND", "Employee not found");
+        }
+
+        const updatedEmployee = await transaction.employee.update({
+          where: { id: employeeId },
+          data: { status },
+          select: employeeSelect,
+        });
+        await disableLinkedUserForExitedEmployee(
+          transaction,
+          existingEmployee.userId,
+          status,
+        );
+        return updatedEmployee;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   } catch (error) {
+    if (error instanceof EmployeeServiceError) {
+      throw error;
+    }
     rethrowMappedPrismaError(error, { missingRecordMessage: "Employee not found" });
   }
 }

@@ -9,6 +9,8 @@ import DepartmentDetails from "../pages/DepartmentDetails";
 import EmployeeDetails from "../pages/EmployeeDetails";
 import Employees from "../pages/Employees";
 import Login from "../pages/Login";
+import Onboarding from "../pages/Onboarding";
+import OnboardingDetails from "../pages/OnboardingDetails";
 import WorkspacePlaceholder from "../pages/WorkspacePlaceholder";
 import type { UserRole } from "../services/auth.service";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -61,6 +63,8 @@ export function AppRoutes() {
               <Route path="/employees/:id" element={<EmployeeDetails />} />
               <Route path="/departments" element={<Departments />} />
               <Route path="/departments/:id" element={<DepartmentDetails />} />
+              <Route path="/onboarding/:id" element={<OnboardingDetails />} />
+              <Route path="/onboarding" element={<Onboarding />} />
             </Route>
             <Route element={<RoleProtectedRoute allowedRoles={["EMPLOYEE"]} />}>
               <Route

@@ -148,6 +148,11 @@ export function DashboardLayout() {
       to: "/attendance",
       icon: "attendance",
     });
+    navigationItems.push({
+      label: "Onboarding",
+      to: "/onboarding",
+      icon: "employees",
+    });
   } else if (user?.role === "EMPLOYEE") {
     navigationItems.push({
       label: "My profile",

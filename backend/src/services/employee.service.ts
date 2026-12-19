@@ -1,4 +1,4 @@
-import { EmployeeStatus, Prisma } from "@prisma/client";
+import { ChecklistStatus, EmployeeStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import type {
   CreateEmployeeInput,
@@ -284,7 +284,7 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
       await assertDepartmentExists(transaction, input.departmentId);
       await assertManagerExists(transaction, input.managerId);
 
-      return transaction.employee.create({
+      const employee = await transaction.employee.create({
         data: {
           employeeNumber: input.employeeNumber,
           firstName: input.firstName,
@@ -304,6 +304,57 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
         },
         select: employeeSelect,
       });
+
+      const activeTemplates = await transaction.onboardingTemplate.findMany({
+        where: { isActive: true },
+        select: { id: true },
+        take: 2,
+      });
+      if (activeTemplates.length === 0) {
+        throw new EmployeeServiceError(
+          "INVALID_REFERENCE",
+          "No active onboarding template is configured; employee creation cannot continue",
+        );
+      }
+      if (activeTemplates.length > 1) {
+        throw new EmployeeServiceError(
+          "INVALID_REFERENCE",
+          "Multiple active onboarding templates are configured; exactly one is required",
+        );
+      }
+
+      const activeTemplate = activeTemplates[0];
+      if (!activeTemplate) {
+        throw new EmployeeServiceError(
+          "INVALID_REFERENCE",
+          "No active onboarding template is configured; employee creation cannot continue",
+        );
+      }
+
+      const onboarding = await transaction.onboarding.create({
+        data: {
+          employeeId: employee.id,
+          templateId: activeTemplate.id,
+          status: ChecklistStatus.IN_PROGRESS,
+        },
+        select: { id: true },
+      });
+
+      const templateTasks = await transaction.onboardingTaskTemplate.findMany({
+        where: { templateId: activeTemplate.id },
+        select: { id: true },
+      });
+      if (templateTasks.length > 0) {
+        await transaction.onboardingTask.createMany({
+          data: templateTasks.map((templateTask) => ({
+            onboardingId: onboarding.id,
+            templateTaskId: templateTask.id,
+            status: ChecklistStatus.PENDING,
+          })),
+        });
+      }
+
+      return employee;
     });
   } catch (error) {
     rethrowMappedPrismaError(error, {

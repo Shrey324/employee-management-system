@@ -5,6 +5,7 @@ import { attendanceRouter } from "./routes/attendance.routes";
 import { authRouter } from "./routes/auth.routes";
 import { departmentRouter } from "./routes/department.routes";
 import { employeeRouter } from "./routes/employee.routes";
+import { onboardingRouter } from "./routes/onboarding.routes";
 
 const allowedOrigins = new Set([
   "http://localhost:5173",
@@ -23,6 +24,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/attendance", attendanceRouter);
 app.use("/api/departments", departmentRouter);
 app.use("/api/employees", employeeRouter);
+app.use("/api/onboarding", onboardingRouter);
 
 app.get("/api/health/live", (_request: Request, response: Response) => {
   response.status(200).json({ status: "ok" });

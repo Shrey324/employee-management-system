@@ -14,7 +14,28 @@ interface DepartmentRecord {
   updatedAt: string;
 }
 
+type EmployeeStatus = "ONBOARDING" | "ACTIVE" | "NOTICE_PERIOD" | "EXITED";
+
+interface DepartmentEmployee {
+  id: string;
+  employeeNumber: string;
+  firstName: string;
+  lastName: string;
+  workEmail: string;
+  designation: string;
+  status: EmployeeStatus;
+}
+
+interface DepartmentDetailsRecord extends DepartmentRecord {
+  employees: DepartmentEmployee[];
+  employeeCount: number;
+}
+
 interface DepartmentResponse {
+  data: DepartmentDetailsRecord;
+}
+
+interface DepartmentMutationResponse {
   data: DepartmentRecord;
 }
 
@@ -144,10 +165,23 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
+function formatEmployeeStatus(status: EmployeeStatus): string {
+  switch (status) {
+    case "ONBOARDING":
+      return "Onboarding";
+    case "NOTICE_PERIOD":
+      return "Notice period";
+    case "EXITED":
+      return "Exited";
+    default:
+      return "Active";
+  }
+}
+
 export default function DepartmentDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [department, setDepartment] = useState<DepartmentRecord | null>(null);
+  const [department, setDepartment] = useState<DepartmentDetailsRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
@@ -294,11 +328,13 @@ export default function DepartmentDetails() {
     updateInFlight.current = true;
     setIsUpdating(true);
     try {
-      const { data } = await api.patch<DepartmentResponse>(
+      const { data } = await api.patch<DepartmentMutationResponse>(
         `/departments/${encodeURIComponent(id)}`,
         payload,
       );
-      setDepartment(data.data);
+      setDepartment((current) =>
+        current ? { ...current, ...data.data } : current,
+      );
       setIsEditing(false);
       setEditValues(null);
       setSuccessMessage("Department details were updated successfully.");
@@ -574,6 +610,77 @@ export default function DepartmentDetails() {
               </dl>
             </section>
           )}
+
+          <section
+            aria-labelledby="department-employees-title"
+            className="department-details-card"
+          >
+            <header className="department-details-card-heading department-employees-heading">
+              <div>
+                <h3 id="department-employees-title">Employees</h3>
+                <p>
+                  {department.employeeCount}{" "}
+                  {department.employeeCount === 1 ? "employee" : "employees"} assigned
+                  to this department.
+                </p>
+              </div>
+              <span
+                aria-label={`${department.employeeCount} employees`}
+                className="department-employee-count"
+              >
+                {department.employeeCount}
+              </span>
+            </header>
+
+            {department.employees.length === 0 ? (
+              <div className="department-employees-empty">
+                <strong>No employees assigned</strong>
+                <span>Employees assigned to this department will appear here.</span>
+              </div>
+            ) : (
+              <ul className="department-employee-list">
+                {department.employees.map((employee) => {
+                  const fullName = `${employee.firstName} ${employee.lastName}`;
+                  return (
+                    <li className="department-employee-card" key={employee.id}>
+                      <div className="department-employee-heading">
+                        <div>
+                          <h4>{fullName}</h4>
+                          <span>{employee.employeeNumber}</span>
+                        </div>
+                        <span
+                          className={`department-employee-status department-employee-status-${employee.status.toLowerCase().replace("_", "-")}`}
+                        >
+                          {formatEmployeeStatus(employee.status)}
+                        </span>
+                      </div>
+                      <dl className="department-employee-details">
+                        <div>
+                          <dt>Designation</dt>
+                          <dd>{employee.designation}</dd>
+                        </div>
+                        <div>
+                          <dt>Work email</dt>
+                          <dd>
+                            <a href={`mailto:${employee.workEmail}`}>
+                              {employee.workEmail}
+                            </a>
+                          </dd>
+                        </div>
+                      </dl>
+                      <Link
+                        aria-label={`View ${fullName}'s employee details`}
+                        className="department-employee-link"
+                        to={`/employees/${encodeURIComponent(employee.id)}`}
+                      >
+                        View employee details <span aria-hidden="true">→</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
           {isDeleteConfirmationOpen && !isEditing && (
             <div className="department-delete-backdrop">

@@ -15,9 +15,36 @@ const departmentSelect = {
   updatedAt: true,
 } satisfies Prisma.DepartmentSelect;
 
+const departmentDetailsSelect = {
+  ...departmentSelect,
+  employees: {
+    select: {
+      id: true,
+      employeeNumber: true,
+      firstName: true,
+      lastName: true,
+      workEmail: true,
+      designation: true,
+      status: true,
+    },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+  },
+  _count: {
+    select: { employees: true },
+  },
+} satisfies Prisma.DepartmentSelect;
+
 export type DepartmentRecord = Prisma.DepartmentGetPayload<{
   select: typeof departmentSelect;
 }>;
+
+type DepartmentDetailsQuery = Prisma.DepartmentGetPayload<{
+  select: typeof departmentDetailsSelect;
+}>;
+
+export type DepartmentDetailsRecord = Omit<DepartmentDetailsQuery, "_count"> & {
+  employeeCount: number;
+};
 
 export type DepartmentServiceErrorCode =
   | "NOT_FOUND"
@@ -133,15 +160,22 @@ export async function getDepartments(): Promise<DepartmentRecord[]> {
   });
 }
 
-export async function getDepartmentById(departmentId: string): Promise<DepartmentRecord> {
+export async function getDepartmentById(
+  departmentId: string,
+): Promise<DepartmentDetailsRecord> {
   const department = await prisma.department.findUnique({
     where: { id: departmentId },
-    select: departmentSelect,
+    select: departmentDetailsSelect,
   });
   if (!department) {
     throw new DepartmentServiceError("NOT_FOUND", "Department not found");
   }
-  return department;
+
+  const { _count, ...departmentDetails } = department;
+  return {
+    ...departmentDetails,
+    employeeCount: _count.employees,
+  };
 }
 
 export async function createDepartment(

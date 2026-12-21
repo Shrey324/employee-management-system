@@ -47,7 +47,9 @@ export type AttendanceServiceErrorCode =
   | "ATTENDANCE_POLICY_NOT_FOUND"
   | "ATTENDANCE_POLICY_NOT_EFFECTIVE"
   | "DUPLICATE_ATTENDANCE"
-  | "INVALID_ATTENDANCE_TIME";
+  | "INVALID_ATTENDANCE_TIME"
+  | "CHECK_IN_REQUIRED"
+  | "ALREADY_CHECKED_OUT";
 
 export class AttendanceServiceError extends Error {
   constructor(
@@ -73,8 +75,43 @@ function toDatabaseDate(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
+function getKolkataWorkDate(timestamp: Date): Date {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(timestamp);
+  const year = dateParts.find((part) => part.type === "year")?.value;
+  const month = dateParts.find((part) => part.type === "month")?.value;
+  const day = dateParts.find((part) => part.type === "day")?.value;
+
+  if (!year || !month || !day) {
+    throw new Error("Unable to determine the work date in Asia/Kolkata");
+  }
+
+  return toDatabaseDate(`${year}-${month}-${day}`);
+}
+
 function getWorkedMinutes(checkIn: string, checkOut: string): number {
   return Math.floor((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 60_000);
+}
+
+async function findEmployeeIdForUser(
+  userId: string,
+  transaction: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<string> {
+  const employee = await transaction.employee.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!employee) {
+    throw new AttendanceServiceError(
+      "EMPLOYEE_PROFILE_NOT_FOUND",
+      "Employee profile not found",
+    );
+  }
+  return employee.id;
 }
 
 async function findAttendancePage(query: AttendanceQuery, employeeId?: string) {
@@ -120,6 +157,105 @@ async function findAttendancePage(query: AttendanceQuery, employeeId?: string) {
       totalPages: Math.ceil(total / query.limit),
     },
   };
+}
+
+export async function checkInEmployee(userId: string): Promise<AttendanceRecord> {
+  const checkedInAt = new Date();
+  const workDate = getKolkataWorkDate(checkedInAt);
+
+  try {
+    const employeeId = await findEmployeeIdForUser(userId);
+    return await prisma.attendance.create({
+      data: {
+        employeeId,
+        workDate,
+        checkIn: checkedInAt,
+        status: AttendanceStatus.PRESENT,
+      },
+      select: attendanceSelect,
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new AttendanceServiceError(
+        "DUPLICATE_ATTENDANCE",
+        "You have already checked in for this work date",
+      );
+    }
+    throw error;
+  }
+}
+
+export async function checkOutEmployee(userId: string): Promise<AttendanceRecord> {
+  const checkedOutAt = new Date();
+  const workDate = getKolkataWorkDate(checkedOutAt);
+
+  return prisma.$transaction(async (transaction) => {
+    const employeeId = await findEmployeeIdForUser(userId, transaction);
+    const attendance = await transaction.attendance.findUnique({
+      where: {
+        employeeId_workDate: {
+          employeeId,
+          workDate,
+        },
+      },
+      select: {
+        id: true,
+        checkIn: true,
+        checkOut: true,
+      },
+    });
+
+    if (!attendance?.checkIn) {
+      throw new AttendanceServiceError(
+        "CHECK_IN_REQUIRED",
+        "You must check in before checking out",
+      );
+    }
+    if (attendance.checkOut) {
+      throw new AttendanceServiceError(
+        "ALREADY_CHECKED_OUT",
+        "You have already checked out for this work date",
+      );
+    }
+    if (checkedOutAt.getTime() <= attendance.checkIn.getTime()) {
+      throw new AttendanceServiceError(
+        "INVALID_ATTENDANCE_TIME",
+        "Check-out must be later than check-in",
+      );
+    }
+
+    const updateResult = await transaction.attendance.updateMany({
+      where: {
+        id: attendance.id,
+        checkOut: null,
+      },
+      data: {
+        checkOut: checkedOutAt,
+        workedMinutes: getWorkedMinutes(
+          attendance.checkIn.toISOString(),
+          checkedOutAt.toISOString(),
+        ),
+      },
+    });
+    if (updateResult.count === 0) {
+      throw new AttendanceServiceError(
+        "ALREADY_CHECKED_OUT",
+        "You have already checked out for this work date",
+      );
+    }
+
+    const updatedAttendance = await transaction.attendance.findUnique({
+      where: { id: attendance.id },
+      select: attendanceSelect,
+    });
+    if (!updatedAttendance) {
+      throw new AttendanceServiceError("NOT_FOUND", "Attendance record not found");
+    }
+    return updatedAttendance;
+  });
 }
 
 export async function createAttendance(
@@ -310,18 +446,8 @@ export async function getAttendance(query: ListAttendanceQuery) {
 }
 
 export async function getMyAttendance(userId: string, query: MyAttendanceQuery) {
-  const employee = await prisma.employee.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
-  if (!employee) {
-    throw new AttendanceServiceError(
-      "EMPLOYEE_PROFILE_NOT_FOUND",
-      "Employee profile not found",
-    );
-  }
-
-  return findAttendancePage(query, employee.id);
+  const employeeId = await findEmployeeIdForUser(userId);
+  return findAttendancePage(query, employeeId);
 }
 
 export async function getAttendanceById(attendanceId: string): Promise<AttendanceRecord> {

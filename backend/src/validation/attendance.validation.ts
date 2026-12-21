@@ -4,6 +4,8 @@ import { z } from "zod";
 const attendanceStatusSchema = z.enum(AttendanceStatus);
 const dateSchema = z.iso.date();
 
+export const selfServiceAttendanceBodySchema = z.object({}).strict();
+
 const commonAttendanceQueryFields = {
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

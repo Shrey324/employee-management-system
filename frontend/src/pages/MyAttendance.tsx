@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../api/axios";
 import "./MyAttendance.css";
 
@@ -28,6 +28,10 @@ interface AttendancePagination {
 interface MyAttendanceResponse {
   data: AttendanceRecord[];
   pagination: AttendancePagination;
+}
+
+interface AttendanceActionResponse {
+  data: AttendanceRecord;
 }
 
 interface ApiErrorResponse {
@@ -66,8 +70,57 @@ function getErrorMessage(error: unknown): string {
   return "We couldn't load your attendance. Check your connection and try again.";
 }
 
+function getActionErrorMessage(error: unknown, action: "check-in" | "check-out"): string {
+  const actionLabel = action === "check-in" ? "check in" : "check out";
+  if (axios.isAxiosError<ApiErrorResponse>(error)) {
+    const responseData = error.response?.data;
+    const backendError = responseData?.error;
+    const backendCode =
+      typeof responseData === "object" &&
+      responseData !== null &&
+      "code" in responseData &&
+      typeof responseData.code === "string"
+        ? responseData.code
+        : null;
+
+    if (backendCode === "DUPLICATE_ATTENDANCE") {
+      return "Your attendance is already recorded for today. Your attendance details have been refreshed.";
+    }
+    if (backendCode === "CHECK_IN_REQUIRED") {
+      return "You need to check in before checking out.";
+    }
+    if (backendCode === "ALREADY_CHECKED_OUT") {
+      return "You have already checked out for today.";
+    }
+    if (typeof backendError === "string" && backendError.trim()) {
+      return backendError;
+    }
+    if (error.response?.status === 409) {
+      return `This ${actionLabel} may already be recorded. Your attendance is being refreshed.`;
+    }
+  }
+  return `We couldn't ${actionLabel}. Check your connection and try again.`;
+}
+
 function formatStatus(status: AttendanceStatus): string {
   return statusOptions.find((option) => option.value === status)?.label ?? status;
+}
+
+function getKolkataCalendarDate(date: Date): string {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const year = dateParts.find((part) => part.type === "year")?.value;
+  const month = dateParts.find((part) => part.type === "month")?.value;
+  const day = dateParts.find((part) => part.type === "day")?.value;
+
+  if (!year || !month || !day) {
+    throw new Error("Unable to determine today's date in Asia/Kolkata");
+  }
+  return `${year}-${month}-${day}`;
 }
 
 function formatWorkDate(value: string): string {
@@ -114,9 +167,49 @@ export default function MyAttendance() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [todayAttendance, setTodayAttendance] = useState<AttendanceRecord | null>(null);
+  const [isTodayLoading, setIsTodayLoading] = useState(true);
+  const [todayError, setTodayError] = useState<string | null>(null);
+  const [todayRetryCount, setTodayRetryCount] = useState(0);
+  const [activeAttendanceAction, setActiveAttendanceAction] = useState<
+    "check-in" | "check-out" | null
+  >(null);
+  const [attendanceActionError, setAttendanceActionError] = useState<string | null>(null);
+  const attendanceActionInFlight = useRef(false);
 
   const isDateRangeInvalid = Boolean(fromDate && toDate && fromDate > toDate);
   const hasFilters = Boolean(workDate || fromDate || toDate || status);
+
+  useEffect(() => {
+    let active = true;
+    const today = getKolkataCalendarDate(new Date());
+
+    setIsTodayLoading(true);
+    setTodayError(null);
+    void api
+      .get<MyAttendanceResponse>("/attendance/me", {
+        params: { page: 1, limit: 100, workDate: today },
+      })
+      .then(({ data }) => {
+        if (active) {
+          setTodayAttendance(
+            data.data.find((record) => record.workDate.slice(0, 10) === today) ?? null,
+          );
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setTodayError(getErrorMessage(requestError));
+        }
+      })
+      .finally(() => {
+        if (active) setIsTodayLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [todayRetryCount]);
 
   useEffect(() => {
     if (isDateRangeInvalid) {
@@ -161,6 +254,33 @@ export default function MyAttendance() {
     };
   }, [page, workDate, fromDate, toDate, status, retryCount, isDateRangeInvalid]);
 
+  async function handleAttendanceAction(action: "check-in" | "check-out"): Promise<void> {
+    if (attendanceActionInFlight.current) return;
+
+    attendanceActionInFlight.current = true;
+    setActiveAttendanceAction(action);
+    setAttendanceActionError(null);
+    try {
+      const { data } = await api.post<AttendanceActionResponse>(
+        `/attendance/${action}`,
+        {},
+      );
+      setTodayAttendance(data.data);
+      setTodayError(null);
+      setTodayRetryCount((count) => count + 1);
+      setRetryCount((count) => count + 1);
+    } catch (requestError: unknown) {
+      setAttendanceActionError(getActionErrorMessage(requestError, action));
+      if (axios.isAxiosError(requestError) && requestError.response?.status === 409) {
+        setTodayRetryCount((count) => count + 1);
+        setRetryCount((count) => count + 1);
+      }
+    } finally {
+      attendanceActionInFlight.current = false;
+      setActiveAttendanceAction(null);
+    }
+  }
+
   function handleWorkDateChange(value: string): void {
     setWorkDate(value);
     if (value) {
@@ -203,6 +323,102 @@ export default function MyAttendance() {
           <strong>{pagination?.total.toLocaleString() ?? "—"}</strong>
         </div>
       </header>
+
+      <section aria-labelledby="my-attendance-today-title" className="my-attendance-today-card">
+        <div className="my-attendance-today-header">
+          <div>
+            <span className="my-attendance-today-eyebrow">TODAY · ASIA/KOLKATA</span>
+            <h3 id="my-attendance-today-title">Today's Attendance</h3>
+          </div>
+          {todayAttendance && !todayError && (
+            <span
+              className={`my-attendance-status my-attendance-status-${todayAttendance.status
+                .toLowerCase()
+                .replace("_", "-")}`}
+            >
+              {formatStatus(todayAttendance.status)}
+            </span>
+          )}
+        </div>
+
+        {isTodayLoading ? (
+          <div aria-live="polite" className="my-attendance-today-state">
+            <span aria-hidden="true" className="my-attendance-spinner" />
+            Loading today's attendance...
+          </div>
+        ) : todayError ? (
+          <div className="my-attendance-today-error" role="alert">
+            <p>{todayError}</p>
+            <button
+              className="my-attendance-retry-button"
+              onClick={() => setTodayRetryCount((count) => count + 1)}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <>
+            <div aria-live="polite" className="my-attendance-today-content">
+              {!todayAttendance ? (
+                <div className="my-attendance-today-status">
+                  <strong>Not checked in</strong>
+                  <span>Check in to record your attendance for today.</span>
+                </div>
+              ) : todayAttendance.checkIn !== null && todayAttendance.checkOut === null ? (
+                <div className="my-attendance-today-status">
+                  <strong>Checked in</strong>
+                  <span>Check-in: {formatTimestamp(todayAttendance.checkIn)}</span>
+                </div>
+              ) : todayAttendance.checkIn !== null && todayAttendance.checkOut !== null ? (
+                <div className="my-attendance-today-status">
+                  <strong>Attendance completed</strong>
+                  <div className="my-attendance-today-times">
+                    <span>Check-in: {formatTimestamp(todayAttendance.checkIn)}</span>
+                    <span>Check-out: {formatTimestamp(todayAttendance.checkOut)}</span>
+                    <span>Worked: {formatWorkedTime(todayAttendance.workedMinutes)}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="my-attendance-today-status">
+                  <strong>No check-in time recorded</strong>
+                  <span>An attendance record exists for today without a check-in timestamp.</span>
+                </div>
+              )}
+            </div>
+
+            {attendanceActionError && (
+              <p className="my-attendance-action-error" role="alert">
+                {attendanceActionError}
+              </p>
+            )}
+
+            <div className="my-attendance-today-actions">
+              {!todayAttendance ? (
+                <button
+                  aria-label="Check in for today's attendance"
+                  className="my-attendance-action-button"
+                  disabled={activeAttendanceAction !== null}
+                  onClick={() => void handleAttendanceAction("check-in")}
+                  type="button"
+                >
+                  {activeAttendanceAction === "check-in" ? "Checking in..." : "Check In"}
+                </button>
+              ) : todayAttendance.checkIn !== null && todayAttendance.checkOut === null ? (
+                <button
+                  aria-label="Check out for today's attendance"
+                  className="my-attendance-action-button"
+                  disabled={activeAttendanceAction !== null}
+                  onClick={() => void handleAttendanceAction("check-out")}
+                  type="button"
+                >
+                  {activeAttendanceAction === "check-out" ? "Checking out..." : "Check Out"}
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
+      </section>
 
       <section aria-label="My attendance records" className="my-attendance-card">
         <div className="my-attendance-filters">

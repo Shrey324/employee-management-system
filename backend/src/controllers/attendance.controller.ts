@@ -3,6 +3,8 @@ import type { ZodError } from "zod";
 import {
   AttendanceServiceError,
   type AttendanceServiceErrorCode,
+  checkInEmployee as checkInEmployeeRecord,
+  checkOutEmployee as checkOutEmployeeRecord,
   createAttendance as createAttendanceRecord,
   getAttendance as findAttendance,
   getAttendanceById as findAttendanceById,
@@ -15,6 +17,7 @@ import {
   listAttendanceQuerySchema,
   myAttendanceQuerySchema,
   updateAttendanceBodySchema,
+  selfServiceAttendanceBodySchema,
 } from "../validation/attendance.validation";
 
 const attendanceErrorStatus: Record<AttendanceServiceErrorCode, number> = {
@@ -26,6 +29,8 @@ const attendanceErrorStatus: Record<AttendanceServiceErrorCode, number> = {
   ATTENDANCE_POLICY_NOT_EFFECTIVE: 400,
   DUPLICATE_ATTENDANCE: 409,
   INVALID_ATTENDANCE_TIME: 400,
+  CHECK_IN_REQUIRED: 409,
+  ALREADY_CHECKED_OUT: 409,
 };
 
 function respondWithValidationError(response: Response, error: ZodError): void {
@@ -67,6 +72,56 @@ export async function createAttendance(
   try {
     const attendance = await createAttendanceRecord(parsedBody.data);
     response.status(201).json({ data: attendance });
+  } catch (error) {
+    forwardOrRespondWithServiceError(error, response, next);
+  }
+}
+
+export async function checkIn(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  const authenticatedUser = request.authUser;
+  if (!authenticatedUser) {
+    response.status(401).json({ error: "Authentication required" });
+    return;
+  }
+
+  const parsedBody = selfServiceAttendanceBodySchema.safeParse(request.body ?? {});
+  if (!parsedBody.success) {
+    respondWithValidationError(response, parsedBody.error);
+    return;
+  }
+
+  try {
+    const attendance = await checkInEmployeeRecord(authenticatedUser.id);
+    response.status(201).json({ data: attendance });
+  } catch (error) {
+    forwardOrRespondWithServiceError(error, response, next);
+  }
+}
+
+export async function checkOut(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  const authenticatedUser = request.authUser;
+  if (!authenticatedUser) {
+    response.status(401).json({ error: "Authentication required" });
+    return;
+  }
+
+  const parsedBody = selfServiceAttendanceBodySchema.safeParse(request.body ?? {});
+  if (!parsedBody.success) {
+    respondWithValidationError(response, parsedBody.error);
+    return;
+  }
+
+  try {
+    const attendance = await checkOutEmployeeRecord(authenticatedUser.id);
+    response.status(200).json({ data: attendance });
   } catch (error) {
     forwardOrRespondWithServiceError(error, response, next);
   }

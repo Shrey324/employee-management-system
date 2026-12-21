@@ -2,6 +2,8 @@ import { Role } from "@prisma/client";
 import { Router } from "express";
 import {
   createAttendance,
+  checkIn,
+  checkOut,
   getAttendance,
   getAttendanceById,
   getMyAttendance,
@@ -11,6 +13,18 @@ import { authenticate, requireRoles } from "../middleware/auth.middleware";
 
 export const attendanceRouter = Router();
 
+attendanceRouter.post(
+  "/check-in",
+  authenticate,
+  requireRoles(Role.EMPLOYEE),
+  checkIn,
+);
+attendanceRouter.post(
+  "/check-out",
+  authenticate,
+  requireRoles(Role.EMPLOYEE),
+  checkOut,
+);
 attendanceRouter.post(
   "/",
   authenticate,

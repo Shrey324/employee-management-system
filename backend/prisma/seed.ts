@@ -92,8 +92,21 @@ function attendanceFor(employeeIndex: number, workDate: Date) {
 }
 
 async function seed() {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Refusing to create sample users and attendance in production");
+  const existingUser = await prisma.user.findFirst({
+    select: { id: true },
+  });
+  if (existingUser) {
+    console.log("Database is already initialized; skipping seed data.");
+    return;
+  }
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.SEED_ON_EMPTY_DATABASE !== "true"
+  ) {
+    throw new Error(
+      "Refusing to seed an empty production database unless SEED_ON_EMPTY_DATABASE=true",
+    );
   }
 
   const adminPassword = requiredSeedPassword("SEED_ADMIN_PASSWORD");

@@ -1,7 +1,11 @@
-import { ChecklistStatus, Prisma } from "@prisma/client";
+import { ChecklistStatus, DocumentReviewStatus, Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { mkdir, realpath, stat, unlink, writeFile } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { prisma } from "../lib/prisma";
 import type {
   ListOnboardingQuery,
+  ReviewOnboardingDocumentInput,
   UpdateOnboardingTaskInput,
 } from "../validation/onboarding.validation";
 
@@ -133,10 +137,44 @@ const onboardingTaskSelect = {
   },
 } satisfies Prisma.OnboardingTaskSelect;
 
+const onboardingDocumentSelect = {
+  id: true,
+  fileName: true,
+  mimeType: true,
+  fileSizeBytes: true,
+  reviewStatus: true,
+  uploadedAt: true,
+} satisfies Prisma.OnboardingDocumentSelect;
+
+const onboardingDocumentMetadataSelect = {
+  id: true,
+  fileName: true,
+  mimeType: true,
+  fileSizeBytes: true,
+  reviewStatus: true,
+  uploadedAt: true,
+  reviewedAt: true,
+  reviewNote: true,
+  reviewer: {
+    select: {
+      id: true,
+      email: true,
+      employee: {
+        select: {
+          firstName: true,
+          lastName: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.OnboardingDocumentSelect;
+
 export type OnboardingServiceErrorCode =
   | "NOT_FOUND"
   | "INVALID_PAGINATION"
-  | "CONCURRENT_UPDATE";
+  | "CONCURRENT_UPDATE"
+  | "UNSUPPORTED_DOCUMENT_TYPE"
+  | "DOCUMENT_ALREADY_REVIEWED";
 
 export class OnboardingServiceError extends Error {
   constructor(
@@ -245,6 +283,218 @@ export async function getMyOnboarding(userId: string) {
     );
   }
   return onboarding;
+}
+
+export async function createMyOnboardingDocument(
+  userId: string,
+  input: {
+    fileName: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    content: Buffer;
+  },
+) {
+  const onboarding = await getMyOnboarding(userId);
+  const extensionByMimeType: Record<string, string> = {
+    "application/pdf": "pdf",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+  };
+  const extension = extensionByMimeType[input.mimeType];
+  if (!extension) {
+    throw new OnboardingServiceError(
+      "UNSUPPORTED_DOCUMENT_TYPE",
+      "Unsupported onboarding document type",
+    );
+  }
+
+  const generatedFileName = `${randomUUID()}.${extension}`;
+  const relativeStoragePath = `onboarding/${generatedFileName}`;
+  const uploadDirectory = join(process.cwd(), "uploads", "onboarding");
+  const absoluteStoragePath = join(uploadDirectory, generatedFileName);
+
+  await mkdir(uploadDirectory, { recursive: true });
+  await writeFile(absoluteStoragePath, input.content, { flag: "wx" });
+
+  try {
+    return await prisma.onboardingDocument.create({
+      data: {
+        employeeId: onboarding.employee.id,
+        onboardingId: onboarding.id,
+        fileName: input.fileName,
+        storagePath: relativeStoragePath,
+        mimeType: input.mimeType,
+        fileSizeBytes: BigInt(input.fileSizeBytes),
+      },
+      select: onboardingDocumentSelect,
+    });
+  } catch (error) {
+    try {
+      await unlink(absoluteStoragePath);
+    } catch (cleanupError) {
+      const cleanupCode =
+        typeof cleanupError === "object" &&
+        cleanupError !== null &&
+        "code" in cleanupError &&
+        typeof cleanupError.code === "string"
+          ? cleanupError.code
+          : null;
+      if (cleanupCode !== "ENOENT") {
+        throw new AggregateError(
+          [error, cleanupError],
+          "Could not persist onboarding document and clean up the uploaded file",
+        );
+      }
+    }
+    throw error;
+  }
+}
+
+function isPathInsideDirectory(directory: string, filePath: string): boolean {
+  const relativePath = relative(directory, filePath);
+  return (
+    relativePath !== "" &&
+    relativePath !== ".." &&
+    !relativePath.startsWith(`..${sep}`) &&
+    !isAbsolute(relativePath)
+  );
+}
+
+function isMissingFileError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
+}
+
+function documentNotFound(): OnboardingServiceError {
+  return new OnboardingServiceError("NOT_FOUND", "Onboarding document not found");
+}
+
+export async function getOnboardingDocuments(onboardingId: string) {
+  const onboarding = await prisma.onboarding.findUnique({
+    where: { id: onboardingId },
+    select: { id: true },
+  });
+  if (!onboarding) {
+    throw new OnboardingServiceError("NOT_FOUND", "Onboarding record not found");
+  }
+
+  return prisma.onboardingDocument.findMany({
+    where: { onboardingId },
+    select: onboardingDocumentMetadataSelect,
+    orderBy: [{ uploadedAt: "desc" }, { id: "asc" }],
+  });
+}
+
+export async function getOnboardingDocumentForDownload(
+  documentId: string,
+): Promise<{ filePath: string; fileName: string; mimeType: string }> {
+  const document = await prisma.onboardingDocument.findUnique({
+    where: { id: documentId },
+    select: {
+      fileName: true,
+      storagePath: true,
+      mimeType: true,
+    },
+  });
+  if (!document) {
+    throw documentNotFound();
+  }
+
+  const allowedMimeTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
+  if (!allowedMimeTypes.has(document.mimeType)) {
+    throw documentNotFound();
+  }
+
+  const uploadsDirectory = resolve(process.cwd(), "uploads");
+  const onboardingDirectory = resolve(uploadsDirectory, "onboarding");
+  const resolvedFilePath = resolve(uploadsDirectory, document.storagePath);
+  if (!isPathInsideDirectory(onboardingDirectory, resolvedFilePath)) {
+    throw documentNotFound();
+  }
+
+  try {
+    const [realOnboardingDirectory, realFilePath] = await Promise.all([
+      realpath(onboardingDirectory),
+      realpath(resolvedFilePath),
+    ]);
+    if (!isPathInsideDirectory(realOnboardingDirectory, realFilePath)) {
+      throw documentNotFound();
+    }
+
+    const fileStats = await stat(realFilePath);
+    if (!fileStats.isFile()) {
+      throw documentNotFound();
+    }
+
+    return {
+      filePath: realFilePath,
+      fileName: document.fileName,
+      mimeType: document.mimeType,
+    };
+  } catch (error) {
+    if (error instanceof OnboardingServiceError) {
+      throw error;
+    }
+    if (isMissingFileError(error)) {
+      throw documentNotFound();
+    }
+    throw error;
+  }
+}
+
+export async function reviewOnboardingDocument(
+  documentId: string,
+  reviewerId: string,
+  input: ReviewOnboardingDocumentInput,
+) {
+  try {
+    return await prisma.$transaction(
+      async (transaction) => {
+        const updateResult = await transaction.onboardingDocument.updateMany({
+          where: {
+            id: documentId,
+            reviewStatus: DocumentReviewStatus.PENDING,
+          },
+          data: {
+            reviewStatus: input.status,
+            reviewerId,
+            reviewedAt: new Date(),
+            reviewNote: input.reviewNote ?? null,
+          },
+        });
+
+        if (updateResult.count === 0) {
+          const document = await transaction.onboardingDocument.findUnique({
+            where: { id: documentId },
+            select: { id: true },
+          });
+          if (!document) {
+            throw documentNotFound();
+          }
+          throw new OnboardingServiceError(
+            "DOCUMENT_ALREADY_REVIEWED",
+            "Onboarding document has already been reviewed",
+          );
+        }
+
+        const updatedDocument = await transaction.onboardingDocument.findUnique({
+          where: { id: documentId },
+          select: onboardingDocumentMetadataSelect,
+        });
+        if (!updatedDocument) {
+          throw documentNotFound();
+        }
+        return updatedDocument;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  } catch (error) {
+    mapTransactionError(error);
+  }
 }
 
 export async function updateOnboardingTask(

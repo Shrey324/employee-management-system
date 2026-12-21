@@ -31,6 +31,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - onboarding_uploads:/app/uploads
     ports:
       - "127.0.0.1:5000:5000"
     expose:
@@ -58,3 +60,4 @@ services:
 
 volumes:
   postgres_data:
+  onboarding_uploads:

@@ -19,6 +19,8 @@ ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 
+RUN mkdir -p /app/uploads/onboarding && chown -R node:node /app/uploads
+
 USER node
 EXPOSE 5000
 CMD ["node", "dist/server.js"]

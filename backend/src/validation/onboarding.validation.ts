@@ -24,6 +24,19 @@ export const onboardingTaskIdParamsSchema = z
   })
   .strict();
 
+export const onboardingDocumentIdParamsSchema = z
+  .object({
+    documentId: z.string().uuid(),
+  })
+  .strict();
+
+export const reviewOnboardingDocumentBodySchema = z
+  .object({
+    status: z.enum(["APPROVED", "REJECTED"]),
+    reviewNote: z.string().trim().max(2000).nullable().optional(),
+  })
+  .strict();
+
 export const updateOnboardingTaskBodySchema = z
   .object({
     status: checklistStatusSchema.optional(),
@@ -36,3 +49,6 @@ export const updateOnboardingTaskBodySchema = z
 
 export type ListOnboardingQuery = z.infer<typeof listOnboardingQuerySchema>;
 export type UpdateOnboardingTaskInput = z.infer<typeof updateOnboardingTaskBodySchema>;
+export type ReviewOnboardingDocumentInput = z.infer<
+  typeof reviewOnboardingDocumentBodySchema
+>;

@@ -26,7 +26,8 @@ export interface AuthContextValue {
   user: LoginUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginUser>;
+  completePasswordChange: () => void;
   logout: () => void;
 }
 
@@ -57,14 +58,15 @@ function readSafeUser(value: unknown): LoginUser | null {
     return null;
   }
 
-  const { id, email, role, employeeId } = value;
+  const { id, email, role, employeeId, mustChangePassword } = value;
   if (
     typeof id !== "string" ||
     id.length === 0 ||
     typeof email !== "string" ||
     email.length === 0 ||
     !isUserRole(role) ||
-    (employeeId !== undefined && typeof employeeId !== "string")
+    (employeeId !== undefined && typeof employeeId !== "string") ||
+    (mustChangePassword !== undefined && typeof mustChangePassword !== "boolean")
   ) {
     return null;
   }
@@ -73,6 +75,7 @@ function readSafeUser(value: unknown): LoginUser | null {
     id,
     email,
     role,
+    mustChangePassword: mustChangePassword === true,
     ...(typeof employeeId === "string" ? { employeeId } : {}),
   };
 }
@@ -126,7 +129,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setIsLoading(false);
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<void> => {
+  const login = useCallback(async (email: string, password: string): Promise<LoginUser> => {
     const response = await loginWithCredentials({ email, password });
     if (
       typeof response.accessToken !== "string" ||
@@ -139,6 +142,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       id: response.user.id,
       email: response.user.email,
       role: response.user.role,
+      mustChangePassword: response.user.mustChangePassword,
       ...(response.user.employeeId
         ? { employeeId: response.user.employeeId }
         : {}),
@@ -152,7 +156,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setAuthorizationHeader(session.accessToken);
     setAccessToken(session.accessToken);
     setUser(session.user);
+    return safeUser;
   }, []);
+
+  const completePasswordChange = useCallback((): void => {
+    if (!accessToken || !user) return;
+
+    const updatedUser: LoginUser = {
+      ...user,
+      mustChangePassword: false,
+    };
+    const session: StoredSession = { accessToken, user: updatedUser };
+    sessionStorage.setItem(sessionStorageKey, JSON.stringify(session));
+    setUser(updatedUser);
+  }, [accessToken, user]);
 
   const logout = useCallback((): void => {
     clearAuthorizationHeader();
@@ -168,9 +185,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated: accessToken !== null && user !== null,
       isLoading,
       login,
+      completePasswordChange,
       logout,
     }),
-    [accessToken, user, isLoading, login, logout],
+    [accessToken, user, isLoading, login, completePasswordChange, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { DashboardLayout } from "../components/DashboardLayout";
 import Attendance from "../pages/Attendance";
 import AttendanceDetails from "../pages/AttendanceDetails";
+import ChangePassword from "../pages/ChangePassword";
 import Dashboard from "../pages/Dashboard";
 import Departments from "../pages/Departments";
 import DepartmentDetails from "../pages/DepartmentDetails";
@@ -22,13 +23,18 @@ interface RoleProtectedRouteProps {
 }
 
 function HomeRedirect() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return <p>Loading...</p>;
   }
 
-  return <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />;
+  const destination = !isAuthenticated
+    ? "/login"
+    : user?.mustChangePassword
+      ? "/change-password"
+      : "/dashboard";
+  return <Navigate to={destination} replace />;
 }
 
 function RoleProtectedRoute({ allowedRoles }: RoleProtectedRouteProps) {
@@ -70,6 +76,9 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<Login />} />
+        <Route element={<ProtectedRoute passwordChangeOnly />}>
+          <Route path="/change-password" element={<ChangePassword />} />
+        </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />

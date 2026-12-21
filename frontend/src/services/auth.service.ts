@@ -11,6 +11,7 @@ export interface LoginUser {
   id: string;
   email: string;
   role: UserRole;
+  mustChangePassword: boolean;
   employeeId?: string;
 }
 

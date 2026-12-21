@@ -44,8 +44,11 @@ function Login() {
 
     setIsSubmitting(true);
     try {
-      await login(trimmedEmail, password);
-      navigate("/dashboard", { replace: true });
+      const authenticatedUser = await login(trimmedEmail, password);
+      navigate(
+        authenticatedUser.mustChangePassword ? "/change-password" : "/dashboard",
+        { replace: true },
+      );
     } catch {
       setLoginError("We couldn't sign you in. Check your details and try again.");
     } finally {

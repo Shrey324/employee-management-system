@@ -163,8 +163,11 @@ export async function createEmployee(
   }
 
   try {
-    const employee = await createEmployeeRecord(parsedBody.data);
-    response.status(201).json({ data: employee });
+    const { employee, temporaryPassword } = await createEmployeeRecord(parsedBody.data);
+    response.status(201).json({
+      data: employee,
+      temporaryPassword,
+    });
   } catch (error) {
     forwardOrRespondWithServiceError(error, response, next);
   }

@@ -9,16 +9,19 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env";
 import { prisma } from "../lib/prisma";
-import type { LoginInput } from "../validation/auth.validation";
+import type {
+  ChangePasswordInput,
+  LoginInput,
+} from "../validation/auth.validation";
 
 const failedAttemptLimit = 5;
 const lockoutDurationMs = 15 * 60 * 1000;
-const dummyHashRounds = 12;
+const passwordHashRounds = 12;
 
 let dummyPasswordHash: Promise<string> | undefined;
 
 function getDummyPasswordHash(): Promise<string> {
-  dummyPasswordHash ??= bcrypt.hash(randomBytes(32).toString("hex"), dummyHashRounds);
+  dummyPasswordHash ??= bcrypt.hash(randomBytes(32).toString("hex"), passwordHashRounds);
   return dummyPasswordHash;
 }
 
@@ -47,6 +50,7 @@ interface LoginUser {
   id: string;
   email: string;
   role: Role;
+  mustChangePassword: boolean;
   employeeId?: string;
 }
 
@@ -61,6 +65,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       id: true,
       email: true,
       passwordHash: true,
+      mustChangePassword: true,
       role: true,
       status: true,
       lockedUntil: true,
@@ -119,6 +124,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     id: user.id,
     email: user.email,
     role: user.role,
+    mustChangePassword: user.mustChangePassword,
     ...(user.employee ? { employeeId: user.employee.id } : {}),
   };
 
@@ -134,6 +140,7 @@ export async function findAuthenticatedUser(userId: string) {
         email: true,
         role: true,
         status: true,
+        mustChangePassword: true,
         employee: {
           select: {
             id: true,
@@ -148,4 +155,60 @@ export async function findAuthenticatedUser(userId: string) {
     }
     throw error;
   }
+}
+
+export type ChangePasswordFailureCode =
+  | "ACCOUNT_NOT_FOUND"
+  | "INVALID_CURRENT_PASSWORD"
+  | "PASSWORD_CHANGE_NOT_REQUIRED";
+
+export type ChangePasswordResult =
+  | { success: true }
+  | { success: false; code: ChangePasswordFailureCode };
+
+export async function changePassword(
+  userId: string,
+  input: ChangePasswordInput,
+): Promise<ChangePasswordResult> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      passwordHash: true,
+      mustChangePassword: true,
+    },
+  });
+
+  if (!user) {
+    return { success: false, code: "ACCOUNT_NOT_FOUND" };
+  }
+  if (!user.mustChangePassword) {
+    return { success: false, code: "PASSWORD_CHANGE_NOT_REQUIRED" };
+  }
+
+  const currentPasswordMatches = await bcrypt.compare(
+    input.currentPassword,
+    user.passwordHash,
+  );
+  if (!currentPasswordMatches) {
+    return { success: false, code: "INVALID_CURRENT_PASSWORD" };
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, passwordHashRounds);
+  const updateResult = await prisma.user.updateMany({
+    where: {
+      id: userId,
+      mustChangePassword: true,
+      passwordHash: user.passwordHash,
+    },
+    data: {
+      passwordHash,
+      mustChangePassword: false,
+    },
+  });
+
+  if (updateResult.count !== 1) {
+    return { success: false, code: "PASSWORD_CHANGE_NOT_REQUIRED" };
+  }
+
+  return { success: true };
 }

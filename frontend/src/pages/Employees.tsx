@@ -34,6 +34,17 @@ interface EmployeeListResponse {
   pagination: EmployeePagination;
 }
 
+interface CreateEmployeeResponse {
+  data: EmployeeRecord;
+  temporaryPassword: string;
+}
+
+interface CreatedEmployeeCredentials {
+  employeeName: string;
+  workEmail: string;
+  temporaryPassword: string;
+}
+
 interface ApiErrorResponse {
   error?: unknown;
   details?: unknown;
@@ -327,6 +338,12 @@ export default function Employees() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [createdEmployeeCredentials, setCreatedEmployeeCredentials] =
+    useState<CreatedEmployeeCredentials | null>(null);
+  const [isCopyingPassword, setIsCopyingPassword] = useState(false);
+  const [passwordCopyFeedback, setPasswordCopyFeedback] = useState<
+    "copied" | "failed" | null
+  >(null);
 
   const canCreateEmployee = user?.role === "ADMIN" || user?.role === "HR";
 
@@ -396,6 +413,29 @@ export default function Employees() {
     setIsAddFormOpen(true);
   }
 
+  function closeTemporaryPasswordDialog(): void {
+    setCreatedEmployeeCredentials(null);
+    setIsCopyingPassword(false);
+    setPasswordCopyFeedback(null);
+  }
+
+  async function copyTemporaryPassword(): Promise<void> {
+    if (!createdEmployeeCredentials || isCopyingPassword) return;
+
+    setIsCopyingPassword(true);
+    setPasswordCopyFeedback(null);
+    try {
+      await navigator.clipboard.writeText(
+        createdEmployeeCredentials.temporaryPassword,
+      );
+      setPasswordCopyFeedback("copied");
+    } catch {
+      setPasswordCopyFeedback("failed");
+    } finally {
+      setIsCopyingPassword(false);
+    }
+  }
+
   async function handleCreateEmployee(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!canCreateEmployee || isCreating) return;
@@ -431,8 +471,14 @@ export default function Employees() {
 
     setIsCreating(true);
     try {
-      await api.post<{ data: EmployeeRecord }>("/employees", payload);
+      const { data } = await api.post<CreateEmployeeResponse>("/employees", payload);
       setIsAddFormOpen(false);
+      setCreatedEmployeeCredentials({
+        employeeName: `${data.data.firstName} ${data.data.lastName}`,
+        workEmail: data.data.workEmail,
+        temporaryPassword: data.temporaryPassword,
+      });
+      setPasswordCopyFeedback(null);
       setSuccessMessage(
         `${payload.firstName} ${payload.lastName} was added successfully.`,
       );
@@ -809,6 +855,104 @@ export default function Employees() {
                 </button>
               </footer>
             </form>
+          </section>
+        </div>
+      )}
+
+      {createdEmployeeCredentials && (
+        <div className="employee-modal-backdrop employee-credentials-backdrop">
+          <section
+            aria-describedby="employee-credentials-warning"
+            aria-labelledby="employee-credentials-title"
+            aria-modal="true"
+            className="employee-form-dialog employee-credentials-dialog"
+            role="dialog"
+          >
+            <header className="employee-form-header">
+              <div>
+                <span className="employees-eyebrow">EMPLOYEE ACCOUNT</span>
+                <h2 id="employee-credentials-title">Employee created</h2>
+                <p>The employee can use these credentials to sign in.</p>
+              </div>
+              <button
+                aria-label="Close temporary password dialog"
+                className="employee-form-close"
+                onClick={closeTemporaryPasswordDialog}
+                type="button"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="employee-credentials-content">
+              <dl className="employee-credentials-employee">
+                <div>
+                  <dt>Employee</dt>
+                  <dd>{createdEmployeeCredentials.employeeName}</dd>
+                </div>
+                <div>
+                  <dt>Work email</dt>
+                  <dd>{createdEmployeeCredentials.workEmail}</dd>
+                </div>
+              </dl>
+
+              <div className="employee-credentials-password">
+                <label htmlFor="employee-temporary-password">
+                  Temporary password
+                </label>
+                <div className="employee-credentials-password-control">
+                  <input
+                    autoComplete="off"
+                    id="employee-temporary-password"
+                    onFocus={(event) => event.currentTarget.select()}
+                    readOnly
+                    spellCheck={false}
+                    type="text"
+                    value={createdEmployeeCredentials.temporaryPassword}
+                  />
+                  <button
+                    className="employee-credentials-copy"
+                    disabled={isCopyingPassword}
+                    onClick={() => void copyTemporaryPassword()}
+                    type="button"
+                  >
+                    {isCopyingPassword
+                      ? "Copying..."
+                      : passwordCopyFeedback === "copied"
+                        ? "Copied!"
+                        : "Copy password"}
+                  </button>
+                </div>
+                {passwordCopyFeedback && (
+                  <p
+                    aria-live="polite"
+                    className={`employee-credentials-copy-feedback is-${passwordCopyFeedback}`}
+                    role={passwordCopyFeedback === "failed" ? "alert" : "status"}
+                  >
+                    {passwordCopyFeedback === "copied"
+                      ? "Temporary password copied."
+                      : "Couldn't copy automatically. Select and copy the password above."}
+                  </p>
+                )}
+              </div>
+
+              <p
+                className="employee-credentials-warning"
+                id="employee-credentials-warning"
+              >
+                This password is shown only once. Copy and share it securely.
+              </p>
+
+              <footer className="employee-credentials-actions">
+                <button
+                  className="employees-add-button"
+                  onClick={closeTemporaryPasswordDialog}
+                  type="button"
+                >
+                  Done
+                </button>
+              </footer>
+            </div>
           </section>
         </div>
       )}

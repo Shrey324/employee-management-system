@@ -1,4 +1,12 @@
-import { AccountStatus, ChecklistStatus, EmployeeStatus, Prisma } from "@prisma/client";
+import { randomBytes } from "node:crypto";
+import {
+  AccountStatus,
+  ChecklistStatus,
+  EmployeeStatus,
+  Prisma,
+  Role,
+} from "@prisma/client";
+import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma";
 import type {
   CreateEmployeeInput,
@@ -43,6 +51,11 @@ const employeeSelect = {
 export type EmployeeRecord = Prisma.EmployeeGetPayload<{
   select: typeof employeeSelect;
 }>;
+
+export interface CreatedEmployeeResult {
+  employee: EmployeeRecord;
+  temporaryPassword: string;
+}
 
 export type EmployeeServiceErrorCode =
   | "NOT_FOUND"
@@ -185,7 +198,7 @@ function rethrowMappedPrismaError(
         "An employee with this employee number already exists",
       );
     }
-    if (fields.some((field) => field.includes("workEmail"))) {
+    if (fields.some((field) => field.toLowerCase().includes("email"))) {
       throw new EmployeeServiceError(
         "DUPLICATE_WORK_EMAIL",
         "An employee with this work email already exists",
@@ -305,17 +318,36 @@ export async function updateMyEmployeeProfile(
   }
 }
 
-export async function createEmployee(input: CreateEmployeeInput): Promise<EmployeeRecord> {
+export async function createEmployee(
+  input: CreateEmployeeInput,
+): Promise<CreatedEmployeeResult> {
   const hireDate = toDatabaseDate(input.hireDate);
   const employmentEndDate = input.employmentEndDate
     ? toDatabaseDate(input.employmentEndDate)
     : undefined;
   assertValidDateRange(hireDate, employmentEndDate);
 
+  const temporaryPassword = randomBytes(32).toString("base64url");
+  const passwordHash = await bcrypt.hash(temporaryPassword, 12);
+
   try {
-    return await prisma.$transaction(async (transaction) => {
+    const employee = await prisma.$transaction(async (transaction) => {
       await assertDepartmentExists(transaction, input.departmentId);
       await assertManagerExists(transaction, input.managerId);
+
+      const user = await transaction.user.create({
+        data: {
+          email: input.workEmail,
+          passwordHash,
+          mustChangePassword: true,
+          role: Role.EMPLOYEE,
+          status:
+            input.status === EmployeeStatus.EXITED
+              ? AccountStatus.DISABLED
+              : AccountStatus.ACTIVE,
+        },
+        select: { id: true },
+      });
 
       const employee = await transaction.employee.create({
         data: {
@@ -330,6 +362,7 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
           hireDate,
           ...(employmentEndDate ? { employmentEndDate } : {}),
           status: input.status,
+          user: { connect: { id: user.id } },
           ...(input.departmentId
             ? { department: { connect: { id: input.departmentId } } }
             : {}),
@@ -389,6 +422,7 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
 
       return employee;
     });
+    return { employee, temporaryPassword };
   } catch (error) {
     rethrowMappedPrismaError(error, {
       missingRecordMessage: "A referenced department or manager does not exist",

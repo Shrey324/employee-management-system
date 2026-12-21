@@ -1,5 +1,5 @@
 import { AccountStatus, EmployeeStatus, Role } from "@prisma/client";
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { z } from "zod";
 import { env } from "../config/env";
@@ -9,6 +9,14 @@ const tokenSubjectSchema = z.string().uuid();
 
 function sendUnauthorized(response: Parameters<RequestHandler>[1], error: string): void {
   response.status(401).json({ error });
+}
+
+function isAllowedDuringPasswordChange(request: Request): boolean {
+  const path = request.originalUrl.split("?")[0] ?? "";
+  return (
+    (request.method === "GET" && path === "/api/auth/me") ||
+    (request.method === "POST" && path === "/api/auth/change-password")
+  );
 }
 
 export const authenticate: RequestHandler = async (request, response, next) => {
@@ -51,8 +59,21 @@ export const authenticate: RequestHandler = async (request, response, next) => {
       id: user.id,
       email: user.email,
       role: user.role,
+      mustChangePassword: user.mustChangePassword,
       ...(user.employee ? { employeeId: user.employee.id } : {}),
     };
+
+    if (
+      user.mustChangePassword &&
+      !isAllowedDuringPasswordChange(request)
+    ) {
+      response.status(403).json({
+        error: "You must change your password before accessing this resource",
+        code: "PASSWORD_CHANGE_REQUIRED",
+      });
+      return;
+    }
+
     next();
   } catch (error) {
     next(error);

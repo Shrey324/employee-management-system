@@ -140,6 +140,294 @@
   font-size: 0.74rem;
 }
 
+.my-onboarding-upload-form {
+  display: grid;
+  gap: 0.75rem;
+  border-bottom: 1px solid #edf0f4;
+  padding: 1rem 1.3rem;
+}
+
+.my-onboarding-upload-label {
+  display: grid;
+  width: fit-content;
+  gap: 0.45rem;
+  color: #53667d;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.my-onboarding-upload-label input {
+  max-width: 100%;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.74rem;
+}
+
+.my-onboarding-upload-label input::file-selector-button {
+  min-height: 34px;
+  margin-right: 0.7rem;
+  border: 1px solid #d9e2ec;
+  border-radius: 7px;
+  padding: 0.4rem 0.65rem;
+  background: #f8fafc;
+  color: #3a5879;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.my-onboarding-upload-label input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.my-onboarding-upload-help,
+.my-onboarding-selected-file {
+  color: #758398;
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.my-onboarding-selected-file strong {
+  color: #344860;
+  overflow-wrap: anywhere;
+}
+
+.my-onboarding-document-error,
+.my-onboarding-document-success {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.my-onboarding-document-error {
+  border-color: #f0c7ca;
+  background: #fff5f5;
+  color: #9f343e;
+}
+
+.my-onboarding-document-success {
+  border-color: #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.my-onboarding-upload-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #62758d;
+  font-size: 0.7rem;
+}
+
+.my-onboarding-upload-progress-track {
+  height: 8px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf2f7;
+}
+
+.my-onboarding-upload-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4c83b8;
+  transition: width 150ms ease-out;
+}
+
+.my-onboarding-upload-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.my-onboarding-primary-button:disabled,
+.my-onboarding-secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.my-onboarding-secondary-button {
+  min-height: 34px;
+  border: 1px solid #d9e2ec;
+  border-radius: 7px;
+  padding: 0.4rem 0.65rem;
+  background: #fff;
+  color: #3a5879;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.my-onboarding-secondary-button:hover {
+  border-color: #b7cde3;
+  background: #f5f9fd;
+}
+
+.my-onboarding-secondary-button:focus-visible,
+.my-onboarding-upload-label input:focus-visible {
+  outline: 3px solid rgba(75, 131, 194, 0.25);
+  outline-offset: 2px;
+}
+
+.my-onboarding-documents-list {
+  min-width: 0;
+}
+
+.my-onboarding-documents-state {
+  display: flex;
+  min-height: 100px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  color: #718096;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.my-onboarding-documents-state[role="alert"] {
+  flex-direction: column;
+  color: #9b4a50;
+}
+
+.my-onboarding-document-list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 1rem;
+  list-style: none;
+}
+
+.my-onboarding-document-item {
+  min-width: 0;
+  border: 1px solid #e7ecf2;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  background: #fff;
+}
+
+.my-onboarding-document-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.my-onboarding-document-name {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+}
+
+.my-onboarding-document-name strong {
+  overflow-wrap: anywhere;
+  color: #273b55;
+  font-size: 0.82rem;
+  font-weight: 680;
+}
+
+.my-onboarding-document-name span {
+  color: #8290a1;
+  font-size: 0.69rem;
+}
+
+.my-onboarding-document-status {
+  display: inline-flex;
+  min-height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.my-onboarding-document-status-pending {
+  border-color: #f0e2c8;
+  background: #fcf7ed;
+  color: #92703a;
+}
+
+.my-onboarding-document-status-approved {
+  border-color: #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.my-onboarding-document-status-rejected {
+  border-color: #f0d7d9;
+  background: #fcf1f2;
+  color: #9b555b;
+}
+
+.my-onboarding-document-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.7rem;
+  margin: 0.8rem 0 0;
+  border-top: 1px solid #edf0f4;
+  padding-top: 0.7rem;
+}
+
+.my-onboarding-document-meta > div {
+  min-width: 0;
+}
+
+.my-onboarding-document-meta dt {
+  margin-bottom: 0.25rem;
+  color: #8290a1;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
+.my-onboarding-document-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #2b3f59;
+  font-size: 0.72rem;
+}
+
+.my-onboarding-document-review-note,
+.my-onboarding-document-rejection {
+  margin-top: 0.8rem;
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.my-onboarding-document-review-note {
+  border: 1px solid #e6ebf1;
+  background: #f8fafc;
+  color: #526379;
+}
+
+.my-onboarding-document-rejection {
+  border: 1px solid #f0c7ca;
+  background: #fff5f5;
+  color: #8f3f47;
+}
+
+.my-onboarding-document-review-note strong,
+.my-onboarding-document-rejection strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-weight: 700;
+}
+
+.my-onboarding-document-review-note p,
+.my-onboarding-document-rejection p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .my-onboarding-overview-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -384,6 +672,37 @@
     padding: 0.95rem;
   }
 
+  .my-onboarding-upload-form {
+    padding: 0.85rem;
+  }
+
+  .my-onboarding-upload-label {
+    width: 100%;
+  }
+
+  .my-onboarding-upload-label input {
+    width: 100%;
+  }
+
+  .my-onboarding-document-list {
+    padding: 0.75rem;
+  }
+
+  .my-onboarding-document-item {
+    padding: 0.8rem;
+  }
+
+  .my-onboarding-document-heading {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+  }
+
+  .my-onboarding-document-meta {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
   .my-onboarding-task-list {
     padding: 0.75rem;
   }
@@ -399,6 +718,10 @@
   }
 
   .my-onboarding-progress-track span {
+    transition: none;
+  }
+
+  .my-onboarding-upload-progress-track span {
     transition: none;
   }
 }

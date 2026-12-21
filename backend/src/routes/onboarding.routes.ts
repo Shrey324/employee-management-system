@@ -5,6 +5,7 @@ import {
   getOnboardingById,
   getOnboardingDocuments,
   getMyOnboarding,
+  getMyOnboardingDocuments,
   downloadOnboardingDocument,
   reviewOnboardingDocument,
   uploadMyOnboardingDocument,
@@ -20,6 +21,12 @@ onboardingRouter.get(
   authenticate,
   requireRoles(Role.EMPLOYEE),
   getMyOnboarding,
+);
+onboardingRouter.get(
+  "/me/documents",
+  authenticate,
+  requireRoles(Role.EMPLOYEE),
+  getMyOnboardingDocuments,
 );
 onboardingRouter.post(
   "/me/documents",

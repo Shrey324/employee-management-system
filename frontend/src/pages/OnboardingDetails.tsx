@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import "./OnboardingDetails.css";
 
 type ChecklistStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "WAIVED";
+type DocumentReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
 
 interface OnboardingPerson {
   id: string;
@@ -61,6 +62,35 @@ interface OnboardingDetailsRecord {
 
 interface OnboardingDetailsResponse {
   data: OnboardingDetailsRecord;
+}
+
+interface OnboardingDocumentReviewer {
+  id: string;
+  email: string;
+  employee: {
+    firstName: string;
+    lastName: string;
+  } | null;
+}
+
+interface OnboardingDocument {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  reviewStatus: DocumentReviewStatus;
+  uploadedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  reviewer: OnboardingDocumentReviewer | null;
+}
+
+interface OnboardingDocumentsResponse {
+  data: OnboardingDocument[];
+}
+
+interface OnboardingDocumentResponse {
+  data: OnboardingDocument;
 }
 
 interface ApiErrorResponse {
@@ -146,7 +176,6 @@ function formatDate(value: string | null): string {
       day: "numeric",
     }).format(new Date(Number(year), Number(month) - 1, Number(day)));
   }
-
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(undefined, {
@@ -154,6 +183,59 @@ function formatDate(value: string | null): string {
     month: "short",
     day: "numeric",
   }).format(date);
+}
+
+function formatFileSize(size: number): string {
+  if (!Number.isFinite(size) || size < 0) return "Size unavailable";
+  if (size < 1024) return `${size} B`;
+
+  const units = ["KB", "MB", "GB"];
+  let value = size / 1024;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+  const unit = units[unitIndex] ?? "GB";
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+}
+
+function formatDocumentReviewStatus(status: DocumentReviewStatus): string {
+  return status.charAt(0) + status.slice(1).toLowerCase();
+}
+
+function formatDocumentReviewer(reviewer: OnboardingDocumentReviewer | null): string {
+  if (!reviewer) return "—";
+  const name = reviewer.employee
+    ? `${reviewer.employee.firstName} ${reviewer.employee.lastName}`.trim()
+    : "";
+  return name || reviewer.email || "—";
+}
+
+function getDocumentErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError<ApiErrorResponse>(error)) {
+    const responseData = error.response?.data;
+    const backendError =
+      typeof responseData === "object" &&
+      responseData !== null &&
+      "error" in responseData
+        ? responseData.error
+        : null;
+    if (typeof backendError === "string" && backendError.trim()) {
+      return backendError;
+    }
+
+    if (error.response?.status === 401) {
+      return "Your session has expired. Sign in again to continue.";
+    }
+    if (error.response?.status === 403) {
+      return "You do not have permission to access onboarding documents.";
+    }
+    if (error.response?.status === 404) {
+      return "The onboarding document could not be found.";
+    }
+  }
+  return fallback;
 }
 
 function formatPerson(person: OnboardingPerson | null): string {
@@ -192,6 +274,17 @@ export default function OnboardingDetails() {
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
   const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<OnboardingDocument[]>([]);
+  const [areDocumentsLoading, setAreDocumentsLoading] = useState(true);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [documentsRetryCount, setDocumentsRetryCount] = useState(0);
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState<string | null>(null);
+  const [documentActionErrors, setDocumentActionErrors] = useState<
+    Record<string, string>
+  >({});
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [reviewingDocumentId, setReviewingDocumentId] = useState<string | null>(null);
+  const [documentSuccessMessage, setDocumentSuccessMessage] = useState<string | null>(null);
 
   const canUpdateTasks = user?.role === "ADMIN" || user?.role === "HR";
 
@@ -248,6 +341,46 @@ export default function OnboardingDetails() {
       active = false;
     };
   }, [id, retryCount]);
+
+  useEffect(() => {
+    let active = true;
+    setAreDocumentsLoading(true);
+    setDocumentsError(null);
+
+    if (!id) {
+      setDocuments([]);
+      setDocumentsError("The onboarding record ID is unavailable.");
+      setAreDocumentsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    void api
+      .get<OnboardingDocumentsResponse>(
+        `/onboarding/${encodeURIComponent(id)}/documents`,
+      )
+      .then(({ data }) => {
+        if (active) setDocuments(data.data);
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setDocumentsError(
+            getDocumentErrorMessage(
+              requestError,
+              "We couldn't load onboarding documents. Check your connection and try again.",
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setAreDocumentsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, documentsRetryCount]);
 
   function handleTaskEditChange<K extends keyof TaskEditValues>(
     taskId: string,
@@ -308,6 +441,89 @@ export default function OnboardingDetails() {
       }));
     } finally {
       setSavingTaskId(null);
+    }
+  }
+
+  async function downloadDocument(document: OnboardingDocument): Promise<void> {
+    if (downloadingDocumentId) return;
+
+    setDownloadingDocumentId(document.id);
+    setDocumentActionErrors((current) => {
+      const next = { ...current };
+      delete next[document.id];
+      return next;
+    });
+
+    try {
+      const response = await api.get<Blob>(
+        `/onboarding/documents/${encodeURIComponent(document.id)}/download`,
+        { responseType: "blob" },
+      );
+      const objectUrl = window.URL.createObjectURL(response.data);
+      const link = window.document.createElement("a");
+      link.href = objectUrl;
+      link.download = document.fileName;
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+    } catch (requestError: unknown) {
+      setDocumentActionErrors((current) => ({
+        ...current,
+        [document.id]: getDocumentErrorMessage(
+          requestError,
+          "We couldn't download this document. Check your connection and try again.",
+        ),
+      }));
+    } finally {
+      setDownloadingDocumentId(null);
+    }
+  }
+
+  async function reviewDocument(
+    document: OnboardingDocument,
+    status: Exclude<DocumentReviewStatus, "PENDING">,
+  ): Promise<void> {
+    if (!canUpdateTasks || reviewingDocumentId) return;
+
+    setReviewingDocumentId(document.id);
+    setDocumentSuccessMessage(null);
+    setDocumentActionErrors((current) => {
+      const next = { ...current };
+      delete next[document.id];
+      return next;
+    });
+
+    const reviewNote = reviewNotes[document.id]?.trim();
+    const payload = {
+      status,
+      ...(reviewNote ? { reviewNote } : {}),
+    };
+
+    try {
+      const response = await api.patch<OnboardingDocumentResponse>(
+        `/onboarding/documents/${encodeURIComponent(document.id)}/review`,
+        payload,
+      );
+      setDocuments((current) =>
+        current.map((item) =>
+          item.id === document.id ? response.data.data : item,
+        ),
+      );
+      setDocumentSuccessMessage(
+        `Document ${status === "APPROVED" ? "approved" : "rejected"} successfully.`,
+      );
+      setDocumentsRetryCount((count) => count + 1);
+    } catch (requestError: unknown) {
+      setDocumentActionErrors((current) => ({
+        ...current,
+        [document.id]: getDocumentErrorMessage(
+          requestError,
+          "We couldn't review this document. Check your connection and try again.",
+        ),
+      }));
+    } finally {
+      setReviewingDocumentId(null);
     }
   }
 
@@ -458,6 +674,162 @@ export default function OnboardingDetails() {
           </dl>
         </section>
       </div>
+
+      <section
+        aria-labelledby="onboarding-documents-title"
+        className="onboarding-details-card"
+      >
+        <header className="onboarding-details-card-heading">
+          <h3 id="onboarding-documents-title">Onboarding Documents</h3>
+          <p>Review submitted documents and download the original files.</p>
+        </header>
+
+        {documentSuccessMessage && (
+          <p className="onboarding-document-success" role="status">
+            {documentSuccessMessage}
+          </p>
+        )}
+
+        {areDocumentsLoading ? (
+          <div aria-live="polite" className="onboarding-details-empty">
+            <span aria-hidden="true" className="onboarding-details-spinner" />
+            <span>Loading onboarding documents...</span>
+          </div>
+        ) : documentsError ? (
+          <div className="onboarding-document-load-error" role="alert">
+            <p>{documentsError}</p>
+            <button
+              className="onboarding-document-retry"
+              onClick={() => setDocumentsRetryCount((count) => count + 1)}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
+        ) : documents.length === 0 ? (
+          <div className="onboarding-details-empty">
+            <strong>No documents submitted</strong>
+            <span>Documents uploaded by this employee will appear here.</span>
+          </div>
+        ) : (
+          <div className="onboarding-document-list">
+            {documents.map((document) => {
+              const isReviewing = reviewingDocumentId === document.id;
+              const isDownloading = downloadingDocumentId === document.id;
+              const reviewerName = formatDocumentReviewer(document.reviewer);
+
+              return (
+                <article className="onboarding-document-card" key={document.id}>
+                  <header className="onboarding-document-heading">
+                    <div className="onboarding-document-title">
+                      <h4>{document.fileName}</h4>
+                      <span
+                        className={`onboarding-document-status onboarding-document-status-${document.reviewStatus.toLowerCase()}`}
+                      >
+                        {formatDocumentReviewStatus(document.reviewStatus)}
+                      </span>
+                    </div>
+                    <button
+                      className="onboarding-document-download"
+                      disabled={downloadingDocumentId !== null}
+                      onClick={() => void downloadDocument(document)}
+                      type="button"
+                    >
+                      {isDownloading ? "Downloading..." : "Download"}
+                    </button>
+                  </header>
+
+                  <dl className="onboarding-document-meta">
+                    <div>
+                      <dt>File size</dt>
+                      <dd>{formatFileSize(document.fileSizeBytes)}</dd>
+                    </div>
+                    <div>
+                      <dt>Uploaded</dt>
+                      <dd>{formatDate(document.uploadedAt)}</dd>
+                    </div>
+                    {document.reviewStatus !== "PENDING" && (
+                      <>
+                        <div>
+                          <dt>Reviewed</dt>
+                          <dd>{formatDate(document.reviewedAt)}</dd>
+                        </div>
+                        <div>
+                          <dt>Reviewer</dt>
+                          <dd>{reviewerName}</dd>
+                        </div>
+                      </>
+                    )}
+                  </dl>
+
+                  {document.reviewNote && (
+                    <div
+                      className={`onboarding-document-review-note${document.reviewStatus === "REJECTED" ? " onboarding-document-review-note-rejected" : ""}`}
+                    >
+                      <strong>
+                        {document.reviewStatus === "REJECTED"
+                          ? "HR feedback — action required"
+                          : "HR review note"}
+                      </strong>
+                      <p>{document.reviewNote}</p>
+                    </div>
+                  )}
+
+                  {documentActionErrors[document.id] && (
+                    <p className="onboarding-document-error" role="alert">
+                      {documentActionErrors[document.id]}
+                    </p>
+                  )}
+
+                  {document.reviewStatus === "PENDING" && canUpdateTasks && (
+                    <div className="onboarding-document-review">
+                      <label htmlFor={`review-note-${document.id}`}>
+                        Review note <span>(optional)</span>
+                      </label>
+                      <textarea
+                        disabled={reviewingDocumentId !== null}
+                        id={`review-note-${document.id}`}
+                        maxLength={2000}
+                        onChange={(event) =>
+                          setReviewNotes((current) => ({
+                            ...current,
+                            [document.id]: event.target.value,
+                          }))
+                        }
+                        placeholder="Add feedback for the employee, if needed"
+                        value={reviewNotes[document.id] ?? ""}
+                      />
+                      <div className="onboarding-document-review-actions">
+                        <button
+                          className="onboarding-document-approve"
+                          disabled={reviewingDocumentId !== null}
+                          onClick={() => void reviewDocument(document, "APPROVED")}
+                          type="button"
+                        >
+                          {isReviewing ? "Saving..." : "Approve"}
+                        </button>
+                        <button
+                          className="onboarding-document-reject"
+                          disabled={reviewingDocumentId !== null}
+                          onClick={() => void reviewDocument(document, "REJECTED")}
+                          type="button"
+                        >
+                          {isReviewing ? "Saving..." : "Reject"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {document.reviewStatus === "PENDING" && !canUpdateTasks && (
+                    <p className="onboarding-document-pending">
+                      Awaiting HR/Admin review.
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <section aria-labelledby="onboarding-checklist-title" className="onboarding-details-card">
         <header className="onboarding-details-card-heading">

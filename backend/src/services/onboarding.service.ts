@@ -389,6 +389,16 @@ export async function getOnboardingDocuments(onboardingId: string) {
   });
 }
 
+export async function getMyOnboardingDocuments(userId: string) {
+  const onboarding = await getMyOnboarding(userId);
+
+  return prisma.onboardingDocument.findMany({
+    where: { onboardingId: onboarding.id },
+    select: onboardingDocumentMetadataSelect,
+    orderBy: [{ uploadedAt: "desc" }, { id: "asc" }],
+  });
+}
+
 export async function getOnboardingDocumentForDownload(
   documentId: string,
 ): Promise<{ filePath: string; fileName: string; mimeType: string }> {

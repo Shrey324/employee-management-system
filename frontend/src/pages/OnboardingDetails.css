@@ -24,7 +24,10 @@
 .onboarding-details-back:focus-visible,
 .onboarding-details-state-actions a:focus-visible,
 .onboarding-details-state-actions button:focus-visible,
-.onboarding-task-save:focus-visible {
+.onboarding-task-save:focus-visible,
+.onboarding-document-retry:focus-visible,
+.onboarding-document-download:focus-visible,
+.onboarding-document-review-actions button:focus-visible {
   outline: 3px solid rgba(75, 131, 194, 0.25);
   outline-offset: 3px;
 }
@@ -462,12 +465,285 @@
   white-space: pre-wrap;
 }
 
+.onboarding-document-success {
+  margin: 0;
+  border-bottom: 1px solid #d3ebdd;
+  padding: 0.75rem 1.3rem;
+  background: #eff8f2;
+  color: #36734e;
+  font-size: 0.78rem;
+}
+
+.onboarding-document-load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.3rem;
+  color: #9f343e;
+  font-size: 0.78rem;
+}
+
+.onboarding-document-load-error p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.onboarding-document-retry,
+.onboarding-document-download {
+  min-height: 36px;
+  border: 1px solid #1f4d80;
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  background: #fff;
+  color: #1f4d80;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.onboarding-document-retry:hover:not(:disabled),
+.onboarding-document-download:hover:not(:disabled) {
+  background: #f0f6fc;
+}
+
+.onboarding-document-download:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.onboarding-document-list {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.onboarding-document-card {
+  min-width: 0;
+  border: 1px solid #e7ecf2;
+  border-radius: 11px;
+  padding: 1rem 1.1rem;
+  background: #fff;
+}
+
+.onboarding-document-heading,
+.onboarding-document-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.onboarding-document-title {
+  min-width: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.onboarding-document-title h4 {
+  min-width: 0;
+  margin: 0;
+  color: #273b55;
+  font-size: 0.88rem;
+  font-weight: 680;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-document-status {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.onboarding-document-status-pending {
+  border-color: #f0e2c8;
+  background: #fcf7ed;
+  color: #92703a;
+}
+
+.onboarding-document-status-approved {
+  border-color: #d3ebdd;
+  background: #eff8f2;
+  color: #36734e;
+}
+
+.onboarding-document-status-rejected {
+  border-color: #f0c7ca;
+  background: #fff5f5;
+  color: #9f343e;
+}
+
+.onboarding-document-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem 1rem;
+  margin: 0.9rem 0 0;
+  border-top: 1px solid #edf0f4;
+  padding: 0.8rem 0 0;
+}
+
+.onboarding-document-meta > div {
+  min-width: 0;
+}
+
+.onboarding-document-meta dt {
+  margin-bottom: 0.3rem;
+  color: #8290a1;
+  font-size: 0.66rem;
+  font-weight: 650;
+}
+
+.onboarding-document-meta dd {
+  margin: 0;
+  color: #2b3f59;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-document-review-note {
+  margin-top: 0.85rem;
+  border-left: 3px solid #d9e7f6;
+  border-radius: 0 7px 7px 0;
+  padding: 0.65rem 0.75rem;
+  background: #f5f8fc;
+}
+
+.onboarding-document-review-note-rejected {
+  border-left-color: #c8555d;
+  background: #fff5f5;
+}
+
+.onboarding-document-review-note strong {
+  color: #344860;
+  font-size: 0.72rem;
+}
+
+.onboarding-document-review-note-rejected strong {
+  color: #9f343e;
+}
+
+.onboarding-document-review-note p {
+  margin: 0.3rem 0 0;
+  color: #52657d;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.onboarding-document-review {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  border-top: 1px solid #edf0f4;
+  padding-top: 0.85rem;
+}
+
+.onboarding-document-review label {
+  color: #2b3d56;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.onboarding-document-review label span {
+  color: #8290a1;
+  font-weight: 400;
+}
+
+.onboarding-document-review textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 68px;
+  border: 1px solid #d9e2ec;
+  border-radius: 7px;
+  padding: 0.55rem 0.65rem;
+  background: #fff;
+  color: #253953;
+  font: inherit;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.onboarding-document-review textarea:focus {
+  border-color: #6090c2;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(75, 131, 194, 0.12);
+}
+
+.onboarding-document-review textarea:disabled {
+  background: #f6f8fa;
+  color: #718096;
+}
+
+.onboarding-document-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.onboarding-document-review-actions button {
+  min-height: 35px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.onboarding-document-approve {
+  border-color: #36734e !important;
+  background: #36734e;
+}
+
+.onboarding-document-reject {
+  border-color: #a63e47 !important;
+  background: #a63e47;
+}
+
+.onboarding-document-review-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.onboarding-document-error {
+  margin: 0.8rem 0 0;
+  border: 1px solid #f0c7ca;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  background: #fff5f5;
+  color: #9f343e;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.onboarding-document-pending {
+  margin: 0.85rem 0 0;
+  color: #718096;
+  font-size: 0.75rem;
+}
+
 @media (max-width: 760px) {
   .onboarding-details-summary {
     grid-template-columns: 1fr;
   }
 
   .onboarding-task-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .onboarding-document-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -496,6 +772,32 @@
 
   .onboarding-task-editor {
     grid-template-columns: 1fr;
+  }
+
+  .onboarding-document-list {
+    padding: 0.75rem;
+  }
+
+  .onboarding-document-card {
+    padding: 0.85rem;
+  }
+
+  .onboarding-document-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .onboarding-document-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .onboarding-document-download {
+    width: 100%;
+  }
+
+  .onboarding-document-load-error {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 

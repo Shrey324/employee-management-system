@@ -6,6 +6,7 @@ import {
   getOnboarding as findOnboarding,
   getOnboardingById as findOnboardingById,
   getOnboardingDocumentForDownload as findOnboardingDocumentForDownload,
+  getMyOnboardingDocuments as findMyOnboardingDocuments,
   getMyOnboarding as findMyOnboarding,
   OnboardingServiceError,
   type OnboardingServiceErrorCode,
@@ -144,6 +145,30 @@ export async function uploadMyOnboardingDocument(
         ...document,
         fileSizeBytes: Number(document.fileSizeBytes),
       },
+    });
+  } catch (error) {
+    forwardOrRespondWithServiceError(error, response, next);
+  }
+}
+
+export async function getMyOnboardingDocuments(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  const authenticatedUser = request.authUser;
+  if (!authenticatedUser) {
+    response.status(401).json({ error: "Authentication required" });
+    return;
+  }
+
+  try {
+    const documents = await findMyOnboardingDocuments(authenticatedUser.id);
+    response.status(200).json({
+      data: documents.map((document) => ({
+        ...document,
+        fileSizeBytes: Number(document.fileSizeBytes),
+      })),
     });
   } catch (error) {
     forwardOrRespondWithServiceError(error, response, next);

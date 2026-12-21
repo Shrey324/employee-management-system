@@ -1,9 +1,10 @@
 import axios from "axios";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import api from "../api/axios";
 import "./MyOnboarding.css";
 
 type ChecklistStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "WAIVED";
+type DocumentReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
 
 interface OnboardingPerson {
   email: string;
@@ -59,9 +60,37 @@ interface MyOnboardingResponse {
   data: MyOnboardingRecord;
 }
 
+interface OnboardingDocumentReviewer {
+  id: string;
+  email: string;
+  employee: {
+    firstName: string;
+    lastName: string;
+  } | null;
+}
+
+interface OnboardingDocumentRecord {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  reviewStatus: DocumentReviewStatus;
+  uploadedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  reviewer: OnboardingDocumentReviewer | null;
+}
+
+interface OnboardingDocumentsResponse {
+  data: OnboardingDocumentRecord[];
+}
+
 interface ApiErrorResponse {
   error?: unknown;
 }
+
+const maximumDocumentSize = 5 * 1024 * 1024;
+const allowedDocumentTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
 
 const checklistStatusOptions: Array<{ value: ChecklistStatus; label: string }> = [
   { value: "PENDING", label: "Pending" },
@@ -78,6 +107,16 @@ function getErrorMessage(error: unknown): string {
     }
   }
   return "We couldn't load your onboarding information. Check your connection and try again.";
+}
+
+function getDocumentErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError<ApiErrorResponse>(error)) {
+    const backendError = error.response?.data?.error;
+    if (typeof backendError === "string" && backendError.trim()) {
+      return backendError;
+    }
+  }
+  return fallback;
 }
 
 function formatStatus(status: ChecklistStatus): string {
@@ -107,6 +146,44 @@ function formatDate(value: string | null): string {
   }).format(date);
 }
 
+function formatDateTime(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function formatFileSize(size: number): string {
+  if (!Number.isFinite(size) || size < 0) return "Size unavailable";
+  if (size < 1024) return `${size} B`;
+
+  const units = ["KB", "MB"];
+  let value = size / 1024;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+  const unit = units[unitIndex] ?? "MB";
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+}
+
+function formatDocumentReviewStatus(status: DocumentReviewStatus): string {
+  return status.charAt(0) + status.slice(1).toLowerCase();
+}
+
+function formatReviewer(reviewer: OnboardingDocumentReviewer | null): string | null {
+  if (!reviewer) return null;
+  const name = reviewer.employee
+    ? `${reviewer.employee.firstName} ${reviewer.employee.lastName}`.trim()
+    : "";
+  return name || reviewer.email || null;
+}
+
 function formatPerson(person: OnboardingPerson | null): string {
   if (!person) return "Not assigned";
   const name = person.employee
@@ -125,6 +202,18 @@ export default function MyOnboarding() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [documents, setDocuments] = useState<OnboardingDocumentRecord[]>([]);
+  const [areDocumentsLoading, setAreDocumentsLoading] = useState(true);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [documentsRetryCount, setDocumentsRetryCount] = useState(0);
+  const [selectedDocument, setSelectedDocument] = useState<File | null>(null);
+  const [fileValidationError, setFileValidationError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const uploadInFlight = useRef(false);
+  const documentInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -157,6 +246,35 @@ export default function MyOnboarding() {
     };
   }, [retryCount]);
 
+  useEffect(() => {
+    let active = true;
+    setAreDocumentsLoading(true);
+    setDocumentsError(null);
+
+    void api
+      .get<OnboardingDocumentsResponse>("/onboarding/me/documents")
+      .then(({ data }) => {
+        if (active) setDocuments(data.data);
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setDocumentsError(
+            getDocumentErrorMessage(
+              requestError,
+              "We couldn't load your documents. Check your connection and try again.",
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setAreDocumentsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [documentsRetryCount]);
+
   const tasks = useMemo(
     () =>
       onboarding
@@ -175,6 +293,75 @@ export default function MyOnboarding() {
     requiredTasks.length === 0
       ? 100
       : Math.round((completedRequiredTasks / requiredTasks.length) * 100);
+
+  function validateDocument(file: File): string | null {
+    if (!allowedDocumentTypes.has(file.type)) {
+      return "Choose a PDF, JPEG, or PNG file.";
+    }
+    if (file.size === 0) {
+      return "The selected file is empty. Choose a different file.";
+    }
+    if (file.size > maximumDocumentSize) {
+      return "The selected file exceeds the 5 MB limit.";
+    }
+    return null;
+  }
+
+  function handleDocumentSelection(file: File | null): void {
+    setSelectedDocument(file);
+    setFileValidationError(file ? validateDocument(file) : null);
+    setUploadError(null);
+    setUploadSuccess(null);
+  }
+
+  async function handleDocumentUpload(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (uploadInFlight.current || !selectedDocument) return;
+
+    const validationError = validateDocument(selectedDocument);
+    if (validationError) {
+      setFileValidationError(validationError);
+      return;
+    }
+
+    uploadInFlight.current = true;
+    setIsUploading(true);
+    setUploadProgress(0);
+    setUploadError(null);
+    setUploadSuccess(null);
+
+    const formData = new FormData();
+    formData.append("file", selectedDocument);
+
+    try {
+      await api.post("/onboarding/me/documents", formData, {
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            setUploadProgress(
+              Math.min(100, Math.round((progressEvent.loaded / progressEvent.total) * 100)),
+            );
+          }
+        },
+      });
+      setSelectedDocument(null);
+      setFileValidationError(null);
+      setUploadProgress(100);
+      setUploadSuccess("Document uploaded successfully. It is now awaiting HR review.");
+      if (documentInputRef.current) documentInputRef.current.value = "";
+      setDocumentsRetryCount((count) => count + 1);
+    } catch (requestError: unknown) {
+      setUploadError(
+        getDocumentErrorMessage(
+          requestError,
+          "We couldn't upload your document. Check your connection and try again.",
+        ),
+      );
+    } finally {
+      uploadInFlight.current = false;
+      setIsUploading(false);
+      setUploadProgress(null);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -310,6 +497,178 @@ export default function MyOnboarding() {
             </div>
           )}
         </dl>
+      </section>
+
+      <section aria-labelledby="my-onboarding-documents-title" className="my-onboarding-card">
+        <div className="my-onboarding-card-heading">
+          <div>
+            <h3 id="my-onboarding-documents-title">My Documents</h3>
+            <p>Upload onboarding documents and review their status.</p>
+          </div>
+        </div>
+
+        <form className="my-onboarding-upload-form" onSubmit={(event) => void handleDocumentUpload(event)}>
+          <label className="my-onboarding-upload-label" htmlFor="my-onboarding-document-file">
+            Select a document
+            <input
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              disabled={isUploading}
+              id="my-onboarding-document-file"
+              onChange={(event) =>
+                handleDocumentSelection(event.currentTarget.files?.[0] ?? null)
+              }
+              ref={documentInputRef}
+              type="file"
+            />
+          </label>
+          <p className="my-onboarding-upload-help">
+            PDF, JPEG, or PNG · Maximum file size 5 MB. Uploading a corrected copy keeps
+            previous documents in your history.
+          </p>
+
+          {selectedDocument && (
+            <p className="my-onboarding-selected-file">
+              Selected: <strong>{selectedDocument.name}</strong> ·{" "}
+              {formatFileSize(selectedDocument.size)}
+            </p>
+          )}
+          {fileValidationError && (
+            <p className="my-onboarding-document-error" role="alert">
+              {fileValidationError}
+            </p>
+          )}
+          {uploadError && (
+            <p className="my-onboarding-document-error" role="alert">
+              {uploadError}
+            </p>
+          )}
+          {uploadSuccess && (
+            <p className="my-onboarding-document-success" role="status">
+              {uploadSuccess}
+            </p>
+          )}
+
+          {isUploading && uploadProgress !== null && (
+            <div className="my-onboarding-upload-progress">
+              <div
+                aria-label={`Upload progress: ${uploadProgress}%`}
+                aria-valuemax={100}
+                aria-valuemin={0}
+                aria-valuenow={uploadProgress}
+                className="my-onboarding-upload-progress-track"
+                role="progressbar"
+              >
+                <span style={{ width: `${uploadProgress}%` }} />
+              </div>
+              <span>{uploadProgress}%</span>
+            </div>
+          )}
+
+          <div className="my-onboarding-upload-actions">
+            <button
+              className="my-onboarding-primary-button"
+              disabled={
+                isUploading ||
+                !selectedDocument ||
+                fileValidationError !== null
+              }
+              type="submit"
+            >
+              {isUploading ? "Uploading..." : "Upload document"}
+            </button>
+          </div>
+        </form>
+
+        <div aria-live="polite" className="my-onboarding-documents-list">
+          {areDocumentsLoading ? (
+            <div className="my-onboarding-documents-state">
+              <span aria-hidden="true" className="my-onboarding-spinner" />
+              Loading your documents...
+            </div>
+          ) : documentsError ? (
+            <div className="my-onboarding-documents-state" role="alert">
+              <p>{documentsError}</p>
+              <button
+                className="my-onboarding-secondary-button"
+                onClick={() => setDocumentsRetryCount((count) => count + 1)}
+                type="button"
+              >
+                Retry
+              </button>
+            </div>
+          ) : documents.length === 0 ? (
+            <div className="my-onboarding-empty">
+              <strong>No documents uploaded</strong>
+              <span>Your uploaded documents and their review status will appear here.</span>
+            </div>
+          ) : (
+            <ul className="my-onboarding-document-list">
+              {documents.map((document) => {
+                const reviewerName = formatReviewer(document.reviewer);
+                return (
+                  <li className="my-onboarding-document-item" key={document.id}>
+                    <div className="my-onboarding-document-heading">
+                      <div className="my-onboarding-document-name">
+                        <strong>{document.fileName}</strong>
+                        <span>{formatFileSize(document.fileSizeBytes)}</span>
+                      </div>
+                      <span
+                        className={`my-onboarding-document-status my-onboarding-document-status-${document.reviewStatus.toLowerCase()}`}
+                      >
+                        {formatDocumentReviewStatus(document.reviewStatus)}
+                      </span>
+                    </div>
+
+                    <dl className="my-onboarding-document-meta">
+                      <div>
+                        <dt>Uploaded</dt>
+                        <dd>
+                          <time dateTime={document.uploadedAt}>
+                            {formatDateTime(document.uploadedAt)}
+                          </time>
+                        </dd>
+                      </div>
+                      {document.reviewedAt && (
+                        <div>
+                          <dt>Reviewed</dt>
+                          <dd>
+                            <time dateTime={document.reviewedAt}>
+                              {formatDateTime(document.reviewedAt)}
+                            </time>
+                          </dd>
+                        </div>
+                      )}
+                      {reviewerName && (
+                        <div>
+                          <dt>Reviewer</dt>
+                          <dd>{reviewerName}</dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    {document.reviewStatus === "REJECTED" ? (
+                      <div className="my-onboarding-document-rejection" role="status">
+                        <strong>Document rejected</strong>
+                        <p>
+                          {document.reviewNote
+                            ? `HR feedback: ${document.reviewNote}`
+                            : "Please upload a corrected document. Your previous submission remains in your history."}
+                        </p>
+                      </div>
+                    ) : (
+                      document.reviewNote && (
+                        <div className="my-onboarding-document-review-note">
+                          <strong>HR review note</strong>
+                          <p>{document.reviewNote}</p>
+                        </div>
+                      )
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="my-onboarding-checklist-title" className="my-onboarding-card">

@@ -63,23 +63,19 @@ function getDashboardDateRange(timestamp: Date): DashboardDateRange {
   };
 }
 
-async function getAdminDashboardSummary() {
-  const [totalEmployees, activeEmployees, onboardingInProgress] =
-    await prisma.$transaction([
-      prisma.employee.count(),
-      prisma.employee.count({ where: { status: EmployeeStatus.ACTIVE } }),
-      prisma.onboarding.count({ where: { status: ChecklistStatus.IN_PROGRESS } }),
-    ]);
-
-  return {
+async function getManagementDashboardSummary(today: Date) {
+  const [
     totalEmployees,
     activeEmployees,
+    presentToday,
+    absentToday,
     onboardingInProgress,
-  };
-}
-
-async function getHrDashboardSummary(today: Date) {
-  const [presentToday, absentToday, pendingOnboarding] = await prisma.$transaction([
+    openExits,
+    statusGroups,
+    departments,
+  ] = await prisma.$transaction([
+    prisma.employee.count(),
+    prisma.employee.count({ where: { status: EmployeeStatus.ACTIVE } }),
     prisma.attendance.count({
       where: { workDate: today, status: AttendanceStatus.PRESENT },
     }),
@@ -87,12 +83,67 @@ async function getHrDashboardSummary(today: Date) {
       where: { workDate: today, status: AttendanceStatus.ABSENT },
     }),
     prisma.onboarding.count({ where: { status: ChecklistStatus.IN_PROGRESS } }),
+    prisma.employee.count({ where: { status: EmployeeStatus.NOTICE_PERIOD } }),
+    prisma.employee.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    }),
+    prisma.department.findMany({
+      select: {
+        name: true,
+        _count: {
+          select: { employees: true },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
+  const countByStatus = new Map(
+    statusGroups.map((group) => [group.status, group._count._all]),
+  );
+  const employeeCountByStatus = [
+    EmployeeStatus.ONBOARDING,
+    EmployeeStatus.ACTIVE,
+    EmployeeStatus.NOTICE_PERIOD,
+    EmployeeStatus.EXITED,
+  ].map((status) => ({
+    status,
+    count: countByStatus.get(status) ?? 0,
+  }));
+
+  const employeeCountByDepartment = departments.map((department) => ({
+    departmentName: department.name,
+    employeeCount: department._count.employees,
+  }));
+
   return {
+    totalEmployees,
+    activeEmployees,
     presentToday,
     absentToday,
-    pendingOnboarding,
+    onboardingInProgress,
+    openExits,
+    employeeCountByStatus,
+    employeeCountByDepartment,
+  };
+}
+
+async function getAdminDashboardSummary(today: Date) {
+  return getManagementDashboardSummary(today);
+}
+
+async function getHrDashboardSummary(today: Date) {
+  const summary = await getManagementDashboardSummary(today);
+
+  return {
+    presentToday: summary.presentToday,
+    absentToday: summary.absentToday,
+    pendingOnboarding: summary.onboardingInProgress,
+    onboardingInProgress: summary.onboardingInProgress,
+    openExits: summary.openExits,
+    employeeCountByStatus: summary.employeeCountByStatus,
+    employeeCountByDepartment: summary.employeeCountByDepartment,
   };
 }
 
@@ -187,7 +238,7 @@ export async function getDashboardSummary(userId: string, role: Role) {
 
   switch (role) {
     case Role.ADMIN:
-      return getAdminDashboardSummary();
+      return getAdminDashboardSummary(dateRange.today);
     case Role.HR:
       return getHrDashboardSummary(dateRange.today);
     case Role.EMPLOYEE:

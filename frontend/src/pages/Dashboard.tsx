@@ -1,22 +1,53 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import {
+  Bar,
+  BarChart,
+  Cell,
+  LabelList,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import type { DashboardOutletContext } from "../components/DashboardLayout";
 import type { UserRole } from "../services/auth.service";
 import "./Dashboard.css";
 
+interface EmployeeStatusCount {
+  status: "ONBOARDING" | "ACTIVE" | "NOTICE_PERIOD" | "EXITED";
+  count: number;
+}
+
+interface DepartmentEmployeeCount {
+  departmentName: string;
+  employeeCount: number;
+}
+
 interface AdminDashboardSummary {
   totalEmployees: number;
   activeEmployees: number;
   onboardingInProgress: number;
+  presentToday: number;
+  absentToday: number;
+  openExits: number;
+  employeeCountByStatus: EmployeeStatusCount[];
+  employeeCountByDepartment: DepartmentEmployeeCount[];
 }
 
 interface HrDashboardSummary {
   presentToday: number;
   absentToday: number;
   pendingOnboarding: number;
+  onboardingInProgress: number;
+  openExits: number;
+  employeeCountByStatus: EmployeeStatusCount[];
+  employeeCountByDepartment: DepartmentEmployeeCount[];
 }
 
 interface EmployeeDashboardSummary {
@@ -172,6 +203,289 @@ function getKpis(dashboard: DashboardSummary): DashboardKpi[] {
   }
 }
 
+const statusChartColors: Record<EmployeeStatusCount["status"], string> = {
+  ACTIVE: "#2f8f70",
+  ONBOARDING: "#4f75b8",
+  NOTICE_PERIOD: "#c99045",
+  EXITED: "#9aa5b1",
+};
+
+function formatStatusLabel(status: EmployeeStatusCount["status"]): string {
+  const labels: Record<EmployeeStatusCount["status"], string> = {
+    ONBOARDING: "Onboarding",
+    ACTIVE: "Active",
+    NOTICE_PERIOD: "Notice period",
+    EXITED: "Exited",
+  };
+  return labels[status];
+}
+
+function truncateLabel(value: string, maximumLength = 18): string {
+  if (value.length <= maximumLength) return value;
+  return `${value.slice(0, maximumLength - 1)}...`;
+}
+
+interface ManagementChartsProps {
+  summary: AdminDashboardSummary | HrDashboardSummary;
+}
+
+function ManagementCharts({ summary }: ManagementChartsProps) {
+  const statusData = summary.employeeCountByStatus
+    .filter((item) => item.count > 0)
+    .map((item) => ({
+      status: item.status,
+      name: formatStatusLabel(item.status),
+      value: item.count,
+    }));
+  const statusTotal = summary.employeeCountByStatus.reduce(
+    (total, item) => total + item.count,
+    0,
+  );
+
+  const departmentData = summary.employeeCountByDepartment.map((item) => ({
+    name: item.departmentName,
+    employeeCount: item.employeeCount,
+  }));
+  const hasAttendanceData =
+    summary.presentToday > 0 || summary.absentToday > 0;
+  const attendanceTotal = summary.presentToday + summary.absentToday;
+  const attendanceRate =
+    attendanceTotal === 0
+      ? 0
+      : Math.round((summary.presentToday / attendanceTotal) * 100);
+
+  return (
+    <section aria-labelledby="dashboard-charts-title" className="dashboard-charts-section">
+      <div className="dashboard-section-heading">
+        <div>
+          <span className="dashboard-eyebrow">WORKFORCE INSIGHTS</span>
+          <h2 id="dashboard-charts-title">Management overview</h2>
+        </div>
+        <p>Headcount, structure and today&apos;s attendance at a glance</p>
+      </div>
+
+      <div className="dashboard-chart-grid">
+        <article className="dashboard-chart-card dashboard-status-card">
+          <div className="dashboard-chart-card-heading">
+            <div>
+              <h3>Employee status</h3>
+              <p>Current workforce distribution</p>
+            </div>
+            <span className="dashboard-chart-kicker">{formatNumber(statusTotal)} total</span>
+          </div>
+          {statusTotal === 0 ? (
+            <div className="dashboard-chart-empty" role="status">
+              <span className="dashboard-empty-icon" aria-hidden="true">—</span>
+              <span>No employee status records available</span>
+            </div>
+          ) : (
+            <div className="dashboard-status-content">
+              <div
+                aria-label={`Employee status donut chart for ${statusTotal} employees`}
+                className="dashboard-donut-container"
+                role="img"
+              >
+                <ResponsiveContainer height="100%" width="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusData}
+                      dataKey="value"
+                      innerRadius="68%"
+                      nameKey="name"
+                      outerRadius="88%"
+                      paddingAngle={2}
+                      stroke="none"
+                    >
+                      {statusData.map((item) => (
+                        <Cell
+                          fill={statusChartColors[item.status]}
+                          key={item.status}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        border: "1px solid #dfe7f0",
+                        borderRadius: "8px",
+                        boxShadow: "0 8px 24px rgba(25,50,80,.10)",
+                        fontSize: "12px",
+                      }}
+                      formatter={(value) => [formatNumber(Number(value)), "Employees"]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="dashboard-donut-centre" aria-hidden="true">
+                  <strong>{formatNumber(statusTotal)}</strong>
+                  <span>Employees</span>
+                </div>
+              </div>
+
+              <div className="dashboard-status-legend">
+                {summary.employeeCountByStatus.map((item) => {
+                  const percentage =
+                    statusTotal === 0
+                      ? 0
+                      : Math.round((item.count / statusTotal) * 100);
+                  return (
+                    <div className="dashboard-status-row" key={item.status}>
+                      <span
+                        className="dashboard-status-dot"
+                        style={{ backgroundColor: statusChartColors[item.status] }}
+                        aria-hidden="true"
+                      />
+                      <span className="dashboard-status-name">
+                        {formatStatusLabel(item.status)}
+                      </span>
+                      <strong>{formatNumber(item.count)}</strong>
+                      <span className="dashboard-status-percent">
+                        {formatNumber(percentage)}%
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </article>
+
+        <article className="dashboard-chart-card dashboard-department-card">
+          <div className="dashboard-chart-card-heading">
+            <div>
+              <h3>Department distribution</h3>
+              <p>Employees by department</p>
+            </div>
+            <span className="dashboard-chart-kicker">
+              {formatNumber(departmentData.length)} departments
+            </span>
+          </div>
+          {departmentData.length === 0 ? (
+            <div className="dashboard-chart-empty" role="status">
+              <span className="dashboard-empty-icon" aria-hidden="true">—</span>
+              <span>No department records available</span>
+            </div>
+          ) : (
+            <div
+              aria-label="Department distribution bar chart"
+              className="dashboard-bar-container"
+              role="img"
+              style={{
+                height: `${Math.max(180, Math.min(departmentData.length * 34 + 36, 260))}px`,
+              }}
+            >
+              <ResponsiveContainer height="100%" width="100%">
+                <BarChart
+                  data={departmentData}
+                  layout="vertical"
+                  barCategoryGap="28%"
+                  margin={{ bottom: 6, left: 8, right: 32, top: 6 }}
+                >
+                  <XAxis
+                    allowDecimals={false}
+                    axisLine={false}
+                    tick={{ fill: "#718096", fontSize: 12 }}
+                    tickLine={false}
+                    type="number"
+                  />
+                  <YAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tick={{ fill: "#718096", fontSize: 12 }}
+                    tickFormatter={(value: string) => truncateLabel(value, 16)}
+                    tickLine={false}
+                    type="category"
+                    width={118}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "#f4f7fb" }}
+                    contentStyle={{
+                      border: "1px solid #dfe7f0",
+                      borderRadius: "8px",
+                      boxShadow: "0 8px 24px rgba(25,50,80,.10)",
+                      fontSize: "12px",
+                    }}
+                    formatter={(value) => [formatNumber(Number(value)), "Employees"]}
+                    labelFormatter={(label) => String(label)}
+                  />
+                  <Bar
+                    dataKey="employeeCount"
+                    fill="#4a78a9"
+                    name="Employees"
+                    radius={[0, 5, 5, 0]}
+                    barSize={14}
+                  >
+                    <LabelList
+                      dataKey="employeeCount"
+                      fill="#273b55"
+                      fontSize={12}
+                      fontWeight={700}
+                      position="right"
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </article>
+
+        <article className="dashboard-chart-card dashboard-attendance-card">
+          <div className="dashboard-chart-card-heading">
+            <div>
+              <h3>Today&apos;s attendance</h3>
+              <p>Recorded employee attendance</p>
+            </div>
+            {hasAttendanceData && (
+              <span className="dashboard-attendance-badge">
+                {formatNumber(attendanceRate)}% present
+              </span>
+            )}
+          </div>
+          {!hasAttendanceData ? (
+            <div className="dashboard-chart-empty" role="status">
+              <span className="dashboard-empty-icon" aria-hidden="true">—</span>
+              <span>No attendance records yet today</span>
+            </div>
+          ) : (
+            <div className="dashboard-attendance-overview">
+              <div className="dashboard-attendance-rate">
+                <div
+                  className="dashboard-attendance-ring"
+                  style={{
+                    background: `conic-gradient(#2f8f70 ${attendanceRate * 3.6}deg, #edf2f7 0deg)`,
+                  }}
+                  role="img"
+                  aria-label={`${attendanceRate}% attendance rate`}
+                >
+                  <div>
+                    <strong>{formatNumber(attendanceRate)}%</strong>
+                    <span>Attendance rate</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="dashboard-attendance-metrics">
+                <div className="dashboard-attendance-metric">
+                  <span className="dashboard-attendance-indicator dashboard-present-indicator" />
+                  <div>
+                    <span>Present</span>
+                    <strong>{formatNumber(summary.presentToday)}</strong>
+                  </div>
+                </div>
+                <div className="dashboard-attendance-metric">
+                  <span className="dashboard-attendance-indicator dashboard-absent-indicator" />
+                  <div>
+                    <span>Absent</span>
+                    <strong>{formatNumber(summary.absentToday)}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </article>
+      </div>
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { displayName } = useOutletContext<DashboardOutletContext>();
@@ -293,6 +607,14 @@ export default function Dashboard() {
           </div>
         )}
       </section>
+
+      {!isLoading &&
+        !error &&
+        visibleDashboard &&
+        (visibleDashboard.role === "ADMIN" ||
+          visibleDashboard.role === "HR") && (
+          <ManagementCharts summary={visibleDashboard.summary} />
+        )}
     </div>
   );
 }

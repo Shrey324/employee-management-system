@@ -806,3 +806,371 @@
     animation-duration: 1.5s;
   }
 }
+
+
+/* ── Mercury-inspired onboarding details refinement ── */
+
+.onboarding-details-page {
+  gap: 1.5rem;
+  color: #202522;
+}
+
+.onboarding-details-back {
+  color: #626a65;
+  font-weight: 600;
+  transition: color 160ms ease;
+}
+
+.onboarding-details-back:hover {
+  color: #202522;
+}
+
+.onboarding-details-back:focus-visible,
+.onboarding-details-state-actions a:focus-visible,
+.onboarding-details-state-actions button:focus-visible,
+.onboarding-task-save:focus-visible,
+.onboarding-document-retry:focus-visible,
+.onboarding-document-download:focus-visible,
+.onboarding-document-review-actions button:focus-visible {
+  outline-color: rgba(50, 65, 55, 0.3);
+}
+
+.onboarding-details-heading {
+  align-items: flex-end;
+  padding-bottom: 0.5rem;
+}
+
+.onboarding-details-eyebrow {
+  color: #777e77;
+  font-size: 0.65rem;
+  letter-spacing: 0.11em;
+}
+
+.onboarding-details-heading h2 {
+  color: #202522;
+  font-size: clamp(1.65rem, 3vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.onboarding-details-heading p {
+  color: #777e77;
+  font-size: 0.8rem;
+}
+
+.onboarding-details-success {
+  border-color: #dce8df;
+  border-radius: 10px;
+  background: #f3f8f4;
+  color: #386347;
+}
+
+.onboarding-details-card {
+  border: 1px solid #e8eae7;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.onboarding-details-card-heading {
+  padding: 1.15rem 1.35rem;
+  border-bottom-color: #edeeeb;
+}
+
+.onboarding-details-card-heading h3 {
+  color: #252a26;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.onboarding-details-card-heading p {
+  color: #858b85;
+  font-size: 0.73rem;
+}
+
+.onboarding-details-grid {
+  padding: 0.4rem 1.35rem 1rem;
+}
+
+.onboarding-details-grid > div {
+  border-bottom-color: #eff0ed;
+}
+
+.onboarding-details-grid dt,
+.onboarding-task-meta dt,
+.onboarding-document-meta dt {
+  color: #858b85;
+  font-size: 0.66rem;
+  font-weight: 550;
+}
+
+.onboarding-details-grid dd,
+.onboarding-task-meta dd,
+.onboarding-document-meta dd {
+  color: #303631;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.onboarding-details-grid dd a {
+  color: #526b58;
+}
+
+.onboarding-details-status {
+  min-height: 25px;
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
+.onboarding-details-status-pending {
+  border-color: #eee5d4;
+  background: #faf7ef;
+  color: #896d38;
+}
+
+.onboarding-details-status-in-progress {
+  border-color: #e2e7e2;
+  background: #f1f4f1;
+  color: #536b57;
+}
+
+.onboarding-details-status-completed {
+  border-color: #dce8df;
+  background: #f1f7f2;
+  color: #386347;
+}
+
+.onboarding-details-status-waived {
+  border-color: #e8eae7;
+  background: #f5f6f4;
+  color: #747b75;
+}
+
+.onboarding-details-state {
+  border-color: #e8eae7;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #777e77;
+}
+
+.onboarding-details-state h2 {
+  color: #252a26;
+}
+
+.onboarding-details-state-actions button {
+  border-color: #303a32;
+  border-radius: 7px;
+  background: #303a32;
+}
+
+.onboarding-details-state-actions button:hover {
+  background: #202922;
+}
+
+.onboarding-details-state-actions a {
+  color: #526b58;
+}
+
+.onboarding-details-spinner {
+  border-color: #e6e9e5;
+  border-top-color: #596b5b;
+}
+
+.onboarding-task-list,
+.onboarding-document-list {
+  gap: 0.75rem;
+  padding: 1.1rem 1.35rem;
+}
+
+.onboarding-task-card,
+.onboarding-document-card {
+  border-color: #e9ebe8;
+  border-radius: 10px;
+  padding: 1.1rem;
+  background: #fff;
+  transition: border-color 160ms ease;
+}
+
+.onboarding-task-card:hover,
+.onboarding-document-card:hover {
+  border-color: #d9ded8;
+}
+
+.onboarding-task-heading h4,
+.onboarding-document-title h4 {
+  color: #252a26;
+  font-weight: 650;
+}
+
+.onboarding-task-code {
+  color: #929891;
+}
+
+.onboarding-task-description {
+  color: #707871;
+  font-size: 0.76rem;
+}
+
+.onboarding-task-meta,
+.onboarding-document-meta {
+  border-top-color: #edeeeb;
+}
+
+.onboarding-task-editor,
+.onboarding-document-review {
+  border-top-color: #edeeeb;
+}
+
+.onboarding-task-field {
+  color: #414942;
+}
+
+.onboarding-task-field select,
+.onboarding-task-field textarea,
+.onboarding-document-review textarea {
+  border-color: #dfe3de;
+  border-radius: 7px;
+  color: #303631;
+  background: #fff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.onboarding-task-field select:focus,
+.onboarding-task-field textarea:focus,
+.onboarding-document-review textarea:focus {
+  border-color: #89998b;
+  box-shadow: 0 0 0 3px rgba(89, 107, 91, 0.1);
+}
+
+.onboarding-task-save {
+  border-color: #303a32;
+  border-radius: 7px;
+  background: #303a32;
+}
+
+.onboarding-task-save:hover:not(:disabled) {
+  border-color: #202922;
+  background: #202922;
+}
+
+.onboarding-task-notes strong {
+  color: #858b85;
+}
+
+.onboarding-task-notes p {
+  color: #414942;
+}
+
+.onboarding-document-status {
+  border-radius: 6px;
+  font-weight: 650;
+}
+
+.onboarding-document-status-pending {
+  border-color: #eee5d4;
+  background: #faf7ef;
+  color: #896d38;
+}
+
+.onboarding-document-status-approved {
+  border-color: #dce8df;
+  background: #f1f7f2;
+  color: #386347;
+}
+
+.onboarding-document-status-rejected {
+  border-color: #eddddd;
+  background: #faf2f2;
+  color: #984d4d;
+}
+
+.onboarding-document-download,
+.onboarding-document-retry {
+  border-color: #dfe3de;
+  border-radius: 7px;
+  color: #39483b;
+  background: #fff;
+}
+
+.onboarding-document-download:hover:not(:disabled),
+.onboarding-document-retry:hover:not(:disabled) {
+  border-color: #cbd3ca;
+  background: #f5f7f4;
+}
+
+.onboarding-document-review-note {
+  border-left-color: #a7b4a8;
+  background: #f5f7f4;
+}
+
+.onboarding-document-review-note strong {
+  color: #414942;
+}
+
+.onboarding-document-review-note p {
+  color: #626b63;
+}
+
+.onboarding-document-review-note-rejected {
+  border-left-color: #b96a6a;
+  background: #faf3f3;
+}
+
+.onboarding-document-review-actions button {
+  border-radius: 7px;
+  font-weight: 650;
+}
+
+.onboarding-document-approve {
+  border-color: #3d6047 !important;
+  background: #3d6047;
+}
+
+.onboarding-document-approve:hover:not(:disabled) {
+  background: #304d39;
+}
+
+.onboarding-document-reject {
+  border-color: #a65353 !important;
+  background: #a65353;
+}
+
+.onboarding-document-reject:hover:not(:disabled) {
+  background: #914444;
+}
+
+.onboarding-document-success {
+  border-bottom-color: #dce8df;
+  background: #f3f8f4;
+  color: #386347;
+}
+
+.onboarding-task-error,
+.onboarding-document-error {
+  border-color: #eddddd;
+  background: #faf3f3;
+  color: #984d4d;
+}
+
+@media (max-width: 760px) {
+  .onboarding-details-heading {
+    align-items: flex-start;
+  }
+
+  .onboarding-task-list,
+  .onboarding-document-list {
+    padding: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-task-card,
+  .onboarding-document-card,
+  .onboarding-task-field select,
+  .onboarding-task-field textarea,
+  .onboarding-document-review textarea {
+    transition: none;
+  }
+}

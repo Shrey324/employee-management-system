@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+// import { useOutletContext } from "react-router-dom";
 import {
   Bar,
   BarChart,
@@ -15,7 +15,7 @@ import {
 } from "recharts";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
-import type { DashboardOutletContext } from "../components/DashboardLayout";
+// import type { DashboardOutletContext } from "../components/DashboardLayout";
 import type { UserRole } from "../services/auth.service";
 import "./Dashboard.css";
 
@@ -91,11 +91,11 @@ interface DashboardKpi {
   supportingText?: string;
 }
 
-const roleLabels: Record<UserRole, string> = {
-  ADMIN: "Administrator",
-  HR: "Human Resources",
-  EMPLOYEE: "Employee",
-};
+// const roleLabels: Record<UserRole, string> = {
+//   ADMIN: "Administrator",
+//   HR: "Human Resources",
+//   EMPLOYEE: "Employee",
+// };
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
@@ -488,8 +488,8 @@ function ManagementCharts({ summary }: ManagementChartsProps) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { displayName } = useOutletContext<DashboardOutletContext>();
-  const roleLabel = user ? roleLabels[user.role] : "Team member";
+  // const { displayName } = useOutletContext<DashboardOutletContext>();
+  // const roleLabel = user ? roleLabels[user.role] : "Team member";
   const [requestState, setRequestState] = useState<DashboardRequestState | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const role = user?.role;
@@ -538,7 +538,7 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-page">
-      <section className="dashboard-welcome-card">
+      {/* <section className="dashboard-welcome-card">
         <div>
           <span className="dashboard-eyebrow">YOUR OVERVIEW</span>
           <h2>Welcome back, {displayName}</h2>
@@ -548,7 +548,24 @@ export default function Dashboard() {
           </p>
         </div>
         <span className="dashboard-role-badge">{roleLabel}</span>
-      </section>
+      </section> */}
+      <section className="dashboard-page-heading">
+    <span className="dashboard-eyebrow">
+      {user?.role === "EMPLOYEE" ? "MY WORKSPACE" : "WORKFORCE MANAGEMENT"}
+    </span>
+
+    <h2>
+      {user?.role === "EMPLOYEE"
+        ? "Your workspace"
+        : "Workforce overview"}
+    </h2>
+
+    <p>
+      {user?.role === "EMPLOYEE"
+        ? "A quick overview of your attendance and onboarding progress."
+        : "Monitor employee activity, workforce distribution and attendance."}
+    </p>
+  </section>
 
       <section aria-labelledby="dashboard-kpis-title" className="dashboard-kpi-section">
         <div className="dashboard-kpi-heading">

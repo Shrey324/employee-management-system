@@ -858,3 +858,428 @@
     animation-duration: 1.5s;
   }
 }
+
+
+/* =========================================
+   MERCURY-INSPIRED EMPLOYEE DIRECTORY
+   ========================================= */
+
+.employees-page {
+  gap: 1.75rem;
+  color: #252a31;
+}
+
+/* Page heading */
+
+.employees-page-heading {
+  align-items: center;
+}
+
+.employees-eyebrow {
+  color: #858b94;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+
+.employees-page-heading h2 {
+  margin-top: 0.4rem;
+  color: #20242a;
+  font-size: clamp(1.65rem, 3vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+}
+
+.employees-page-heading p {
+  margin-top: 0.35rem;
+  color: #858b94;
+  font-size: 0.83rem;
+}
+
+/* Employee count */
+
+.employees-count-card {
+  min-width: 125px;
+  gap: 0.25rem;
+  border: 1px solid #e9eaec;
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  background: #fff;
+  box-shadow: none;
+}
+
+.employees-count-card span {
+  color: #858b94;
+  font-size: 0.68rem;
+}
+
+.employees-count-card strong {
+  color: #24282e;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+/* Buttons */
+
+.employees-add-button {
+  min-height: 40px;
+  border: 1px solid #24282e;
+  border-radius: 7px;
+  padding: 0.55rem 0.9rem;
+  background: #24282e;
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.employees-add-button:hover:not(:disabled) {
+  border-color: #454b54;
+  background: #454b54;
+}
+
+.employees-add-button:focus-visible,
+.employee-form-close:focus-visible,
+.employee-form-cancel:focus-visible,
+.employee-credentials-copy:focus-visible {
+  outline: 3px solid rgba(65, 75, 90, 0.18);
+  outline-offset: 2px;
+}
+
+/* Success message */
+
+.employees-success-message {
+  border-color: #dce9df;
+  border-radius: 9px;
+  background: #f5f9f5;
+  color: #426c4d;
+}
+
+/* Directory container */
+
+.employees-directory-card {
+  border: 1px solid #e8e9eb;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(20, 25, 30, 0.025);
+}
+
+/* Search and filter toolbar */
+
+.employees-toolbar {
+  gap: 1.25rem;
+  border-bottom-color: #eeeeef;
+  padding: 1.1rem 1.2rem;
+}
+
+.employees-search {
+  width: min(100%, 420px);
+  min-height: 42px;
+  border-color: #e5e6e8;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.employees-search:focus-within {
+  border-color: #9ba1a9;
+  box-shadow: 0 0 0 3px rgba(50, 55, 65, 0.06);
+}
+
+.employees-search svg {
+  color: #9298a0;
+}
+
+.employees-search input {
+  color: #292e35;
+  font-size: 0.79rem;
+}
+
+.employees-search input::placeholder {
+  color: #a0a5ad;
+}
+
+.employees-status-filter {
+  color: #777e87;
+  font-size: 0.75rem;
+}
+
+.employees-status-filter select {
+  min-height: 42px;
+  border-color: #e5e6e8;
+  border-radius: 7px;
+  color: #343940;
+  font-size: 0.77rem;
+}
+
+.employees-status-filter select:focus-visible {
+  outline: 3px solid rgba(50, 55, 65, 0.08);
+}
+
+/* Employee table */
+
+.employees-table {
+  min-width: 930px;
+}
+
+.employees-table th {
+  padding: 0.9rem 1rem;
+  background: #f8f9fa;
+  color: #858b94;
+  font-size: 0.64rem;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.employees-table td {
+  border-top-color: #eff0f1;
+  padding: 1rem;
+  color: #626a74;
+  font-size: 0.76rem;
+}
+
+.employees-table tbody tr {
+  transition: background 120ms ease;
+}
+
+.employees-table tbody tr:hover:not(:has(.employees-table-message)) {
+  background: #fafbfc;
+}
+
+.employees-name {
+  color: #292e35;
+  font-weight: 600;
+}
+
+.employees-email {
+  color: #555e69;
+  text-decoration: none;
+}
+
+.employees-email:hover {
+  color: #20242a;
+  text-decoration: underline;
+}
+
+/* View employee action */
+
+.employees-view-link {
+  min-height: 30px;
+  border-color: #e4e5e7;
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  color: #424850;
+  font-size: 0.7rem;
+  font-weight: 600;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.employees-view-link:hover {
+  border-color: #cfd2d6;
+  background: #f5f6f7;
+}
+
+/* Status badges */
+
+.employee-status-badge {
+  min-height: 25px;
+  border-radius: 5px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.employee-status-active {
+  border-color: #dce9df;
+  background: #f1f7f2;
+  color: #477052;
+}
+
+.employee-status-onboarding {
+  border-color: #e2e6ed;
+  background: #f4f6f9;
+  color: #647386;
+}
+
+.employee-status-notice-period {
+  border-color: #eee5d5;
+  background: #faf7f0;
+  color: #8a7048;
+}
+
+.employee-status-exited {
+  border-color: #ebdfe0;
+  background: #f8f3f3;
+  color: #936365;
+}
+
+/* Empty and error states */
+
+.employees-table-message {
+  height: 180px;
+}
+
+.employees-empty-state strong {
+  color: #30353c;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.employees-empty-state,
+.employees-error {
+  color: #858b94;
+}
+
+.employees-retry-button {
+  border-radius: 6px;
+  background: #292e35;
+  font-weight: 600;
+}
+
+.employees-retry-button:hover {
+  background: #454b54;
+}
+
+/* Pagination */
+
+.employees-pagination {
+  border-top-color: #eeeeef;
+  padding: 0.9rem 1.2rem;
+  color: #858b94;
+  font-size: 0.72rem;
+}
+
+.employees-pagination-controls button {
+  min-height: 33px;
+  border-color: #e5e6e8;
+  border-radius: 6px;
+  color: #4b515a;
+  font-weight: 600;
+}
+
+.employees-pagination-controls button:hover:not(:disabled) {
+  border-color: #cfd2d6;
+  background: #f6f7f8;
+}
+
+/* Employee form modal */
+
+.employee-form-dialog {
+  border-color: #e7e8ea;
+  border-radius: 13px;
+  box-shadow: 0 24px 70px rgba(20, 25, 30, 0.16);
+}
+
+.employee-form-header {
+  border-bottom-color: #eeeeef;
+}
+
+.employee-form-header h2 {
+  color: #24282e;
+  font-weight: 650;
+}
+
+.employee-form-header p {
+  color: #858b94;
+}
+
+.employee-form-close {
+  border-color: #e7e8ea;
+  border-radius: 7px;
+  color: #737a84;
+}
+
+.employee-form-close:hover:not(:disabled) {
+  background: #f5f6f7;
+  color: #292e35;
+}
+
+.employee-form-field > label {
+  color: #373d45;
+  font-weight: 600;
+}
+
+.employee-field-required {
+  color: #6c747e;
+}
+
+.employee-form-field input,
+.employee-form-field select {
+  border-color: #e0e2e5;
+  border-radius: 7px;
+  color: #292e35;
+}
+
+.employee-form-field input:focus,
+.employee-form-field select:focus {
+  border-color: #999fa8;
+  box-shadow: 0 0 0 3px rgba(50, 55, 65, 0.06);
+}
+
+.employee-form-actions {
+  border-top-color: #eeeeef;
+}
+
+.employee-form-cancel {
+  border-color: #e0e2e5;
+  border-radius: 7px;
+  color: #515862;
+  font-weight: 600;
+}
+
+.employee-form-cancel:hover:not(:disabled) {
+  background: #f5f6f7;
+}
+
+/* Credentials modal */
+
+.employee-credentials-password-control input {
+  border-color: #e1e3e6;
+  background: #f8f9fa;
+  color: #292e35;
+}
+
+.employee-credentials-password-control input:focus {
+  border-color: #999fa8;
+  box-shadow: 0 0 0 3px rgba(50, 55, 65, 0.06);
+}
+
+.employee-credentials-copy {
+  border-color: #292e35;
+  border-radius: 7px;
+  background: #292e35;
+  font-weight: 600;
+}
+
+.employee-credentials-copy:hover:not(:disabled) {
+  border-color: #454b54;
+  background: #454b54;
+}
+
+/* Responsive refinements */
+
+@media (max-width: 640px) {
+  .employees-page {
+    gap: 1.25rem;
+  }
+
+  .employees-page-heading {
+    align-items: flex-start;
+  }
+
+  .employees-toolbar {
+    padding: 0.9rem;
+  }
+
+  .employees-pagination {
+    padding: 0.85rem 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employees-add-button,
+  .employees-view-link,
+  .employees-table tbody tr {
+    transition: none;
+  }
+}

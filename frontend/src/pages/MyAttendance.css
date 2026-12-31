@@ -528,3 +528,282 @@
     animation-duration: 1.5s;
   }
 }
+
+
+/* ── Mercury-inspired My Attendance refinement ── */
+
+.my-attendance-page {
+  gap: 1.5rem;
+  color: #202522;
+}
+
+.my-attendance-heading h2 {
+  color: #202522;
+  font-size: clamp(1.65rem, 3vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.my-attendance-eyebrow,
+.my-attendance-today-eyebrow {
+  color: #777e77;
+  font-size: 0.65rem;
+  letter-spacing: 0.11em;
+}
+
+.my-attendance-heading p {
+  color: #777e77;
+  font-size: 0.8rem;
+}
+
+.my-attendance-count-card {
+  border-color: #e8eae7;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.my-attendance-count-card span {
+  color: #858b85;
+}
+
+.my-attendance-count-card strong {
+  color: #303a32;
+  font-size: 1.35rem;
+  font-weight: 680;
+}
+
+.my-attendance-card,
+.my-attendance-today-card {
+  border: 1px solid #e8eae7;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.my-attendance-today-card {
+  gap: 1rem;
+  padding: 1.25rem 1.4rem;
+}
+
+.my-attendance-today-header h3 {
+  color: #252a26;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.my-attendance-today-status {
+  color: #777e77;
+  font-size: 0.78rem;
+}
+
+.my-attendance-today-status strong {
+  color: #303631;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.my-attendance-today-times {
+  gap: 0.55rem 1.5rem;
+  color: #626b63;
+  font-size: 0.76rem;
+}
+
+.my-attendance-action-button,
+.my-attendance-retry-button {
+  border: 1px solid #303a32;
+  border-radius: 7px;
+  background: #303a32;
+  color: #fff;
+  font-weight: 650;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.my-attendance-action-button:hover:not(:disabled),
+.my-attendance-retry-button:hover {
+  border-color: #202922;
+  background: #202922;
+}
+
+.my-attendance-action-button:focus-visible,
+.my-attendance-clear-filters:focus-visible,
+.my-attendance-pagination button:focus-visible,
+.my-attendance-retry-button:focus-visible {
+  outline-color: rgba(50, 65, 55, 0.3);
+}
+
+.my-attendance-today-state,
+.my-attendance-loading {
+  color: #777e77;
+}
+
+.my-attendance-spinner {
+  border-color: #e6e9e5;
+  border-top-color: #596b5b;
+}
+
+.my-attendance-today-error {
+  color: #984d4d;
+}
+
+.my-attendance-action-error,
+.my-attendance-filter-error {
+  border-color: #eddddd;
+  background: #faf3f3;
+  color: #984d4d;
+}
+
+.my-attendance-filters {
+  border-bottom-color: #edeeeb;
+  padding: 1.15rem 1.35rem;
+}
+
+.my-attendance-filter-field {
+  color: #626b63;
+  font-weight: 550;
+}
+
+.my-attendance-filter-field input,
+.my-attendance-filter-field select {
+  min-height: 39px;
+  border-color: #dfe3de;
+  border-radius: 7px;
+  color: #303631;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.my-attendance-filter-field input:focus,
+.my-attendance-filter-field select:focus {
+  border-color: #89998b;
+  box-shadow: 0 0 0 3px rgba(89, 107, 91, 0.1);
+}
+
+.my-attendance-clear-filters {
+  border-color: #dfe3de;
+  border-radius: 7px;
+  color: #39483b;
+}
+
+.my-attendance-clear-filters:hover:not(:disabled) {
+  border-color: #cbd3ca;
+  background: #f5f7f4;
+}
+
+.my-attendance-table {
+  min-width: 980px;
+}
+
+.my-attendance-table th {
+  background: #f8f9f7;
+  color: #858b85;
+  font-size: 0.65rem;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+}
+
+.my-attendance-table td {
+  border-top-color: #edeeeb;
+  color: #626b63;
+  font-size: 0.75rem;
+}
+
+.my-attendance-table tbody tr:hover:not(:has(.my-attendance-table-message)) {
+  background: #fafbf9;
+}
+
+.my-attendance-date {
+  color: #303631 !important;
+  font-weight: 650;
+}
+
+.my-attendance-status,
+.my-attendance-late {
+  min-height: 24px;
+  border-radius: 6px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.64rem;
+  font-weight: 650;
+}
+
+.my-attendance-status-present {
+  border-color: #dce8df;
+  background: #f1f7f2;
+  color: #386347;
+}
+
+.my-attendance-status-absent {
+  border-color: #eddddd;
+  background: #faf2f2;
+  color: #984d4d;
+}
+
+.my-attendance-status-half-day {
+  border-color: #eee5d4;
+  background: #faf7ef;
+  color: #896d38;
+}
+
+.my-attendance-status-on-leave {
+  border-color: #e2e7e2;
+  background: #f1f4f1;
+  color: #536b57;
+}
+
+.my-attendance-late {
+  border-color: #e8eae7;
+  background: #f5f6f4;
+  color: #747b75;
+}
+
+.my-attendance-late.is-late {
+  border-color: #eee5d4;
+  background: #faf7ef;
+  color: #896d38;
+}
+
+.my-attendance-empty-state {
+  color: #858b85;
+}
+
+.my-attendance-empty-state strong {
+  color: #303631;
+  font-weight: 650;
+}
+
+.my-attendance-pagination {
+  border-top-color: #edeeeb;
+  padding: 0.9rem 1.35rem;
+  color: #858b85;
+}
+
+.my-attendance-pagination-controls button {
+  border-color: #dfe3de;
+  border-radius: 7px;
+  color: #39483b;
+}
+
+.my-attendance-pagination-controls button:hover:not(:disabled) {
+  border-color: #cbd3ca;
+  background: #f5f7f4;
+}
+
+@media (max-width: 640px) {
+  .my-attendance-today-card {
+    padding: 1rem;
+  }
+
+  .my-attendance-filters {
+    padding: 1rem;
+  }
+
+  .my-attendance-pagination {
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-attendance-action-button,
+  .my-attendance-filter-field input,
+  .my-attendance-filter-field select {
+    transition: none;
+  }
+}

@@ -609,3 +609,193 @@
     animation-duration: 1.5s;
   }
 }
+
+
+/* Mercury-inspired neutral department directory */
+
+.departments-page {
+  gap: 1.75rem;
+  color: #202124;
+}
+
+.departments-page-heading h2 {
+  color: #202124;
+  font-size: 1.8rem;
+  font-weight: 650;
+  letter-spacing: -0.055em;
+}
+
+.departments-eyebrow {
+  color: #858585;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+}
+
+.departments-page-heading p {
+  margin-top: 0.35rem;
+  color: #858585;
+}
+
+.departments-count-card {
+  min-width: 120px;
+  border-color: #e9e9e7;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.departments-count-card span {
+  color: #858585;
+}
+
+.departments-count-card strong {
+  color: #202124;
+  font-size: 1.4rem;
+}
+
+.departments-add-button {
+  min-height: 40px;
+  border-color: #202124;
+  border-radius: 7px;
+  background: #202124;
+  font-weight: 600;
+}
+
+.departments-add-button:hover:not(:disabled) {
+  border-color: #414141;
+  background: #414141;
+}
+
+.departments-directory-card {
+  border-color: #e9e9e7;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.departments-table th {
+  border-bottom: 1px solid #e9e9e7;
+  padding: 0.9rem 1.1rem;
+  background: #f8f8f6;
+  color: #858585;
+  font-size: 0.65rem;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.departments-table td {
+  border-top-color: #efefed;
+  padding: 1rem 1.1rem;
+  color: #656565;
+  font-size: 0.78rem;
+}
+
+.departments-table tbody tr:hover:not(:has(.departments-table-message)) {
+  background: #fafaf9;
+}
+
+.departments-name {
+  color: #252525 !important;
+  font-weight: 650;
+}
+
+.departments-code {
+  border-color: #e8e8e6;
+  border-radius: 5px;
+  background: #f7f7f5;
+  color: #555;
+  font-size: 0.68rem;
+}
+
+.departments-status-badge.is-active {
+  border-color: #dce9df;
+  background: #f0f6f1;
+  color: #427451;
+}
+
+.departments-status-badge.is-inactive {
+  border-color: #e7e7e5;
+  background: #f5f5f4;
+  color: #777;
+}
+
+.departments-view-link {
+  min-height: 32px;
+  border-color: #e5e5e3;
+  border-radius: 6px;
+  color: #333;
+  font-weight: 600;
+}
+
+.departments-view-link:hover {
+  border-color: #c9c9c6;
+  background: #f6f6f4;
+}
+
+.departments-retry-button {
+  border-color: #dededb;
+  color: #333;
+}
+
+.departments-retry-button:hover {
+  border-color: #c9c9c6;
+  background: #f6f6f4;
+}
+
+.department-form-dialog {
+  border-color: #e7e7e5;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.13);
+}
+
+.department-form-header h2 {
+  color: #202124;
+}
+
+.department-form-field > label {
+  color: #333;
+}
+
+.department-form-field input,
+.department-form-field textarea {
+  border-color: #dededb;
+  border-radius: 7px;
+  color: #202124;
+}
+
+.department-form-field input:focus,
+.department-form-field textarea:focus {
+  border-color: #777;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+}
+
+.department-field-required {
+  color: #777;
+}
+
+.department-active-field input {
+  accent-color: #252525;
+}
+
+.department-form-actions {
+  border-top-color: #ededeb;
+}
+
+.department-form-cancel {
+  border-color: #dededb;
+  color: #444;
+}
+
+.department-form-cancel:hover:not(:disabled) {
+  background: #f6f6f4;
+}
+
+@media (max-width: 640px) {
+  .departments-page {
+    gap: 1.25rem;
+  }
+
+  .departments-table th,
+  .departments-table td {
+    padding: 0.85rem;
+  }
+}

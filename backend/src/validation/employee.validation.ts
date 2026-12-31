@@ -16,7 +16,11 @@ const employeeFieldsSchema = z.object({
     .max(254)
     .transform((email) => email.toLowerCase())
     .optional(),
-  phone: z.string().trim().min(1).max(32).optional(),
+  // phone: z.string().trim().min(1).max(32).optional(),
+  phone: z.string().trim().regex(/^\d{10}$/, {
+      message: "Mobile number must be exactly 10 digits.",
+    })
+    .optional(),
   address: z.string().trim().min(1).max(500).optional(),
   designation: z.string().trim().min(1).max(100),
   departmentId: z.string().uuid().optional(),

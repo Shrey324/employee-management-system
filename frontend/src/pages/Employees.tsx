@@ -95,7 +95,7 @@ interface EmployeeFormFieldProps {
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
-  type?: "text" | "email" | "date";
+  type?: "text" | "email" | "date" | "tel";
   maxLength?: number;
   hint?: string;
   error?: string;
@@ -158,11 +158,11 @@ function validateCreateEmployee(
     label: string;
     maxLength: number;
   }> = [
-    { field: "employeeNumber", label: "Employee number", maxLength: 50 },
-    { field: "firstName", label: "First name", maxLength: 100 },
-    { field: "lastName", label: "Last name", maxLength: 100 },
-    { field: "designation", label: "Designation", maxLength: 100 },
-  ];
+      { field: "employeeNumber", label: "Employee number", maxLength: 50 },
+      { field: "firstName", label: "First name", maxLength: 100 },
+      { field: "lastName", label: "Last name", maxLength: 100 },
+      { field: "designation", label: "Designation", maxLength: 100 },
+    ];
 
   for (const { field, label, maxLength } of requiredTextFields) {
     const value = values[field].trim();
@@ -188,10 +188,10 @@ function validateCreateEmployee(
     errors.personalEmail = "Enter a valid personal email address.";
   }
 
-  if (values.phone.trim().length > 32) {
-    errors.phone = "Phone must be 32 characters or fewer.";
-  } else if (values.phone.trim().length === 0 && values.phone.length > 0) {
-    errors.phone = "Phone cannot contain only spaces.";
+  const phone = values.phone.trim();
+
+  if (phone && !/^\d{10}$/.test(phone)) {
+    errors.phone = "Mobile number must be exactly 10 digits.";
   }
 
   if (values.address.trim().length > 500) {
@@ -420,21 +420,37 @@ export default function Employees() {
   }
 
   async function copyTemporaryPassword(): Promise<void> {
-    if (!createdEmployeeCredentials || isCopyingPassword) return;
+  if (!createdEmployeeCredentials || isCopyingPassword) return;
 
-    setIsCopyingPassword(true);
-    setPasswordCopyFeedback(null);
-    try {
-      await navigator.clipboard.writeText(
-        createdEmployeeCredentials.temporaryPassword,
-      );
-      setPasswordCopyFeedback("copied");
-    } catch {
-      setPasswordCopyFeedback("failed");
-    } finally {
-      setIsCopyingPassword(false);
-    }
+  setIsCopyingPassword(true);
+  setPasswordCopyFeedback(null);
+
+  const password = createdEmployeeCredentials.temporaryPassword;
+
+  try {
+    const input = document.createElement("textarea");
+    input.value = password;
+    input.readOnly = true;
+    input.style.position = "fixed";
+    input.style.top = "0";
+    input.style.left = "0";
+    input.style.opacity = "0";
+
+    document.body.appendChild(input);
+    input.focus();
+    input.select();
+    input.setSelectionRange(0, password.length);
+
+    const copied = document.execCommand("copy");
+    input.remove();
+
+    setPasswordCopyFeedback(copied ? "copied" : "failed");
+  } catch {
+    setPasswordCopyFeedback("failed");
+  } finally {
+    setIsCopyingPassword(false);
   }
+}
 
   async function handleCreateEmployee(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -779,7 +795,8 @@ export default function Employees() {
                   autoComplete: "email",
                 })}
                 {renderTextField("phone", "Phone", {
-                  maxLength: 32,
+                  type: "tel",
+                  maxLength: 10,
                   autoComplete: "tel",
                 })}
                 {renderTextField("designation", "Designation", {

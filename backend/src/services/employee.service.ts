@@ -277,6 +277,29 @@ export async function getEmployees(query: ListEmployeesQuery) {
   };
 }
 
+export async function getEmployeeDesignations(): Promise<string[]> {
+  const designationRows = await prisma.employee.findMany({
+    distinct: ["designation"],
+    select: { designation: true },
+    orderBy: { designation: "asc" },
+  });
+
+  const uniqueDesignations = new Map<string, string>();
+  for (const { designation } of designationRows) {
+    const normalizedDesignation = designation.trim();
+    if (!normalizedDesignation) continue;
+
+    const normalizedKey = normalizedDesignation.toLocaleLowerCase();
+    if (!uniqueDesignations.has(normalizedKey)) {
+      uniqueDesignations.set(normalizedKey, normalizedDesignation);
+    }
+  }
+
+  return [...uniqueDesignations.values()].sort((first, second) =>
+    first.localeCompare(second),
+  );
+}
+
 export async function getEmployeeById(employeeId: string): Promise<EmployeeRecord> {
   const employee = await prisma.employee.findUnique({
     where: { id: employeeId },

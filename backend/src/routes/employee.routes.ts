@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   createEmployee,
   getEmployeeById,
+  getEmployeeDesignations,
   getEmployees,
   getMyEmployeeProfile,
   updateEmployee,
@@ -14,6 +15,12 @@ import { authenticate, requireRoles } from "../middleware/auth.middleware";
 export const employeeRouter = Router();
 
 employeeRouter.get("/", authenticate, requireRoles(Role.ADMIN, Role.HR), getEmployees);
+employeeRouter.get(
+  "/designations",
+  authenticate,
+  requireRoles(Role.ADMIN, Role.HR),
+  getEmployeeDesignations,
+);
 employeeRouter.get(
   "/me",
   authenticate,

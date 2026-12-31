@@ -34,6 +34,19 @@ interface EmployeeListResponse {
   pagination: EmployeePagination;
 }
 
+interface DepartmentOption {
+  id: string;
+  name: string;
+}
+
+interface DepartmentListResponse {
+  data: DepartmentOption[];
+}
+
+interface EmployeeDesignationsResponse {
+  data: string[];
+}
+
 interface CreateEmployeeResponse {
   data: EmployeeRecord;
   temporaryPassword: string;
@@ -56,6 +69,23 @@ interface EmployeeListParams {
   search?: string;
   status?: EmployeeStatus;
 }
+
+interface CreateEmployeeLookups {
+  departments: DepartmentOption[];
+  designations: string[];
+}
+
+type CreateEmployeeLookupState =
+  | {
+      requestKey: string;
+      status: "success";
+      data: CreateEmployeeLookups;
+    }
+  | {
+      requestKey: string;
+      status: "error";
+      error: string;
+    };
 
 interface CreateEmployeeFormValues {
   employeeNumber: string;
@@ -145,23 +175,33 @@ function getErrorMessage(error: unknown): string {
   return "We couldn't load the employee directory. Check your connection and try again.";
 }
 
+function getLookupErrorMessage(error: unknown): string {
+  if (axios.isAxiosError<ApiErrorResponse>(error)) {
+    const backendError = error.response?.data?.error;
+    if (typeof backendError === "string" && backendError.trim()) {
+      return backendError;
+    }
+  }
+  return "We couldn't load departments and designations. Check your connection and retry.";
+}
+
 function formatStatus(status: EmployeeStatus): string {
   return statusOptions.find((option) => option.value === status)?.label ?? status;
 }
 
 function validateCreateEmployee(
   values: CreateEmployeeFormValues,
+  designation: string,
 ): Partial<Record<keyof CreateEmployeeFormValues, string>> {
   const errors: Partial<Record<keyof CreateEmployeeFormValues, string>> = {};
   const requiredTextFields: Array<{
-    field: "employeeNumber" | "firstName" | "lastName" | "designation";
+    field: "employeeNumber" | "firstName" | "lastName";
     label: string;
     maxLength: number;
   }> = [
       { field: "employeeNumber", label: "Employee number", maxLength: 50 },
       { field: "firstName", label: "First name", maxLength: 100 },
       { field: "lastName", label: "Last name", maxLength: 100 },
-      { field: "designation", label: "Designation", maxLength: 100 },
     ];
 
   for (const { field, label, maxLength } of requiredTextFields) {
@@ -171,6 +211,13 @@ function validateCreateEmployee(
     } else if (value.length > maxLength) {
       errors[field] = `${label} must be ${maxLength} characters or fewer.`;
     }
+  }
+
+  const normalizedDesignation = designation.trim();
+  if (!normalizedDesignation) {
+    errors.designation = "Designation is required.";
+  } else if (normalizedDesignation.length > 100) {
+    errors.designation = "Designation must be 100 characters or fewer.";
   }
 
   const workEmail = values.workEmail.trim();
@@ -332,9 +379,13 @@ export default function Employees() {
   const [formValues, setFormValues] = useState<CreateEmployeeFormValues>(
     createEmptyEmployeeForm,
   );
+  const [otherDesignation, setOtherDesignation] = useState("");
+  const [isOtherDesignation, setIsOtherDesignation] = useState(false);
   const [formErrors, setFormErrors] = useState<
     Partial<Record<keyof CreateEmployeeFormValues, string>>
   >({});
+  const [lookupState, setLookupState] = useState<CreateEmployeeLookupState | null>(null);
+  const [lookupRetryCount, setLookupRetryCount] = useState(0);
   const [createError, setCreateError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -346,6 +397,54 @@ export default function Employees() {
   >(null);
 
   const canCreateEmployee = user?.role === "ADMIN" || user?.role === "HR";
+  const lookupRequestKey = `${user?.id ?? ""}:${lookupRetryCount}`;
+
+  useEffect(() => {
+    if (!isAddFormOpen || !canCreateEmployee) return;
+
+    let active = true;
+    void Promise.all([
+      api.get<DepartmentListResponse>("/departments"),
+      api.get<EmployeeDesignationsResponse>("/employees/designations"),
+    ])
+      .then(([departmentResponse, designationResponse]) => {
+        if (!active) return;
+
+        const normalizedDesignations = new Map<string, string>();
+        for (const designation of designationResponse.data.data) {
+          const trimmedDesignation = designation.trim();
+          if (!trimmedDesignation) continue;
+          const key = trimmedDesignation.toLowerCase();
+          if (!normalizedDesignations.has(key)) {
+            normalizedDesignations.set(key, trimmedDesignation);
+          }
+        }
+
+        setLookupState({
+          requestKey: lookupRequestKey,
+          status: "success",
+          data: {
+            departments: departmentResponse.data.data,
+            designations: [...normalizedDesignations.values()].sort((first, second) =>
+              first.localeCompare(second),
+            ),
+          },
+        });
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setLookupState({
+            requestKey: lookupRequestKey,
+            status: "error",
+            error: getLookupErrorMessage(requestError),
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAddFormOpen, canCreateEmployee, lookupRequestKey]);
 
   useEffect(() => {
     let active = true;
@@ -386,6 +485,14 @@ export default function Employees() {
     };
   }, [page, search, status, retryCount]);
 
+  const currentLookupState =
+    lookupState?.requestKey === lookupRequestKey ? lookupState : null;
+  const lookupsLoading = isAddFormOpen && currentLookupState === null;
+  const lookupError =
+    currentLookupState?.status === "error" ? currentLookupState.error : null;
+  const formLookups =
+    currentLookupState?.status === "success" ? currentLookupState.data : null;
+
   function handleSearchChange(value: string): void {
     setSearch(value);
     setPage(1);
@@ -407,6 +514,9 @@ export default function Employees() {
 
   function openAddEmployeeForm(): void {
     setFormValues(createEmptyEmployeeForm());
+    setOtherDesignation("");
+    setIsOtherDesignation(false);
+    setLookupRetryCount((count) => count + 1);
     setFormErrors({});
     setCreateError(null);
     setSuccessMessage(null);
@@ -456,7 +566,21 @@ export default function Employees() {
     event.preventDefault();
     if (!canCreateEmployee || isCreating) return;
 
-    const validationErrors = validateCreateEmployee(formValues);
+    const designation = isOtherDesignation
+      ? otherDesignation.trim()
+      : formValues.designation.trim();
+    const validationErrors = validateCreateEmployee(formValues, designation);
+    if (
+      isOtherDesignation &&
+      designation &&
+      formLookups?.designations.some(
+        (existingDesignation) =>
+          existingDesignation.toLowerCase() === designation.toLowerCase(),
+      )
+    ) {
+      validationErrors.designation =
+        "This designation already exists. Select it from the list instead.";
+    }
     setFormErrors(validationErrors);
     setCreateError(null);
     if (Object.keys(validationErrors).length > 0) return;
@@ -466,7 +590,7 @@ export default function Employees() {
       firstName: formValues.firstName.trim(),
       lastName: formValues.lastName.trim(),
       workEmail: formValues.workEmail.trim(),
-      designation: formValues.designation.trim(),
+      designation,
       hireDate: formValues.hireDate,
       status: formValues.status,
       ...(formValues.personalEmail.trim()
@@ -767,6 +891,23 @@ export default function Employees() {
             </header>
 
             <form className="employee-form" onSubmit={handleCreateEmployee} noValidate>
+              {lookupsLoading && (
+                <p aria-live="polite" className="employee-field-hint" role="status">
+                  Loading departments and existing designations...
+                </p>
+              )}
+              {lookupError && (
+                <div className="employee-form-submit-error" role="alert">
+                  <span>{lookupError}</span>{" "}
+                  <button
+                    className="employees-retry-button"
+                    onClick={() => setLookupRetryCount((count) => count + 1)}
+                    type="button"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
               <div className="employee-form-grid">
                 {renderTextField("employeeNumber", "Employee number", {
                   required: true,
@@ -799,10 +940,91 @@ export default function Employees() {
                   maxLength: 10,
                   autoComplete: "tel",
                 })}
-                {renderTextField("designation", "Designation", {
-                  required: true,
-                  maxLength: 100,
-                })}
+                <div className="employee-form-field">
+                  <label htmlFor="new-employee-designation">
+                    <span>Designation</span>
+                    <span className="employee-field-required">Required</span>
+                  </label>
+                  <select
+                    aria-describedby={
+                      formErrors.designation
+                        ? "designation-error"
+                        : "designation-hint"
+                    }
+                    aria-invalid={Boolean(formErrors.designation)}
+                    disabled={lookupsLoading || Boolean(lookupError)}
+                    id="new-employee-designation"
+                    onChange={(event) => {
+                      const selectedDesignation = event.target.value;
+                      setFormErrors((current) => ({
+                        ...current,
+                        designation: undefined,
+                      }));
+                      if (selectedDesignation === "__OTHER_DESIGNATION__") {
+                        setIsOtherDesignation(true);
+                        setOtherDesignation("");
+                        setFormValues((current) => ({
+                          ...current,
+                          designation: "",
+                        }));
+                      } else {
+                        setIsOtherDesignation(false);
+                        setOtherDesignation("");
+                        handleFormFieldChange("designation", selectedDesignation);
+                      }
+                    }}
+                    required
+                    value={
+                      isOtherDesignation
+                        ? "__OTHER_DESIGNATION__"
+                        : formValues.designation
+                    }
+                  >
+                    <option value="">
+                      {lookupsLoading
+                        ? "Loading designations..."
+                        : "Select a designation"}
+                    </option>
+                    {formLookups?.designations.map((designation) => (
+                      <option key={designation} value={designation}>
+                        {designation}
+                      </option>
+                    ))}
+                    <option value="__OTHER_DESIGNATION__">Other</option>
+                  </select>
+                  {isOtherDesignation && (
+                    <input
+                      aria-describedby={
+                        formErrors.designation ? "designation-error" : undefined
+                      }
+                      aria-invalid={Boolean(formErrors.designation)}
+                      autoComplete="organization-title"
+                      id="new-employee-other-designation"
+                      maxLength={100}
+                      onChange={(event) => {
+                        setOtherDesignation(event.target.value);
+                        setFormErrors((current) => ({
+                          ...current,
+                          designation: undefined,
+                        }));
+                      }}
+                      placeholder="Enter a new designation"
+                      required
+                      type="text"
+                      value={otherDesignation}
+                    />
+                  )}
+                  {!isOtherDesignation && !formErrors.designation && (
+                    <small className="employee-field-hint" id="designation-hint">
+                      Choose an existing designation or select Other.
+                    </small>
+                  )}
+                  {formErrors.designation && (
+                    <small className="employee-field-error" id="designation-error">
+                      {formErrors.designation}
+                    </small>
+                  )}
+                </div>
                 {renderTextField("hireDate", "Hire date", {
                   required: true,
                   type: "date",
@@ -810,10 +1032,48 @@ export default function Employees() {
                 {renderTextField("employmentEndDate", "Employment end date", {
                   type: "date",
                 })}
-                {renderTextField("departmentId", "Department ID", {
-                  hint: "Optional. Enter a valid department UUID if known.",
-                  autoComplete: "off",
-                })}
+                <div className="employee-form-field">
+                  <label htmlFor="new-employee-departmentId">
+                    <span>Department</span>
+                    <span className="employee-field-optional">Optional</span>
+                  </label>
+                  <select
+                    aria-describedby={
+                      formErrors.departmentId ? "departmentId-error" : "departmentId-hint"
+                    }
+                    aria-invalid={Boolean(formErrors.departmentId)}
+                    disabled={lookupsLoading || Boolean(lookupError)}
+                    id="new-employee-departmentId"
+                    onChange={(event) =>
+                      handleFormFieldChange("departmentId", event.target.value)
+                    }
+                    value={formValues.departmentId}
+                  >
+                    <option value="">
+                      {lookupsLoading
+                        ? "Loading departments..."
+                        : formLookups?.departments.length === 0
+                          ? "No departments available"
+                          : "Unassigned"}
+                    </option>
+                    {formLookups?.departments.map((department) => (
+                      <option key={department.id} value={department.id}>
+                        {department.name}
+                      </option>
+                    ))}
+                  </select>
+                  {formErrors.departmentId ? (
+                    <small className="employee-field-error" id="departmentId-error">
+                      {formErrors.departmentId}
+                    </small>
+                  ) : (
+                    <small className="employee-field-hint" id="departmentId-hint">
+                      {formLookups?.departments.length === 0
+                        ? "Create a department before assigning employees."
+                        : "Select a department or leave unassigned."}
+                    </small>
+                  )}
+                </div>
                 {renderTextField("managerId", "Manager ID", {
                   hint: "Optional. Enter a valid manager UUID if known.",
                   autoComplete: "off",

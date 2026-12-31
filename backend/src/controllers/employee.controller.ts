@@ -7,6 +7,7 @@ import {
   createEmployee as createEmployeeRecord,
   getEmployeeById as findEmployeeById,
   getEmployeeByUserId,
+  getEmployeeDesignations as findEmployeeDesignations,
   getEmployees as findEmployees,
   updateEmployee as updateEmployeeRecord,
   updateMyEmployeeProfile as updateMyEmployeeProfileRecord,
@@ -83,6 +84,19 @@ export async function getEmployees(
     });
   } catch (error) {
     forwardOrRespondWithServiceError(error, response, next);
+  }
+}
+
+export async function getEmployeeDesignations(
+  _request: Request,
+  response: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const designations = await findEmployeeDesignations();
+    response.status(200).json({ data: designations });
+  } catch (error) {
+    next(error);
   }
 }
 

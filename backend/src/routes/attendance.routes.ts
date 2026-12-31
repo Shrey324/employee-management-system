@@ -16,13 +16,13 @@ export const attendanceRouter = Router();
 attendanceRouter.post(
   "/check-in",
   authenticate,
-  requireRoles(Role.EMPLOYEE),
+  requireRoles(Role.EMPLOYEE, Role.HR),
   checkIn,
 );
 attendanceRouter.post(
   "/check-out",
   authenticate,
-  requireRoles(Role.EMPLOYEE),
+  requireRoles(Role.EMPLOYEE, Role.HR),
   checkOut,
 );
 attendanceRouter.post(

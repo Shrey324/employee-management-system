@@ -97,14 +97,14 @@ function assertValidDateRange(hireDate: Date, employmentEndDate?: Date | null): 
 async function assertDepartmentExists(
   transaction: Prisma.TransactionClient,
   departmentId: string | undefined,
-): Promise<void> {
+): Promise<string | undefined> {
   if (!departmentId) {
-    return;
+    return undefined;
   }
 
   const department = await transaction.department.findUnique({
     where: { id: departmentId },
-    select: { id: true },
+    select: { id: true, code: true },
   });
   if (!department) {
     throw new EmployeeServiceError(
@@ -112,6 +112,7 @@ async function assertDepartmentExists(
       "The specified department does not exist",
     );
   }
+  return department.code;
 }
 
 async function assertManagerExists(
@@ -355,7 +356,10 @@ export async function createEmployee(
 
   try {
     const employee = await prisma.$transaction(async (transaction) => {
-      await assertDepartmentExists(transaction, input.departmentId);
+      const departmentCode = await assertDepartmentExists(
+        transaction,
+        input.departmentId,
+      );
       await assertManagerExists(transaction, input.managerId);
 
       const user = await transaction.user.create({
@@ -363,7 +367,10 @@ export async function createEmployee(
           email: input.workEmail,
           passwordHash,
           mustChangePassword: true,
-          role: Role.EMPLOYEE,
+          role:
+            departmentCode?.toUpperCase() === "HR"
+              ? Role.HR
+              : Role.EMPLOYEE,
           status:
             input.status === EmployeeStatus.EXITED
               ? AccountStatus.DISABLED

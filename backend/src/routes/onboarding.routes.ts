@@ -19,19 +19,19 @@ export const onboardingRouter = Router();
 onboardingRouter.get(
   "/me",
   authenticate,
-  requireRoles(Role.EMPLOYEE),
+  requireRoles(Role.EMPLOYEE, Role.HR),
   getMyOnboarding,
 );
 onboardingRouter.get(
   "/me/documents",
   authenticate,
-  requireRoles(Role.EMPLOYEE),
+  requireRoles(Role.EMPLOYEE, Role.HR),
   getMyOnboardingDocuments,
 );
 onboardingRouter.post(
   "/me/documents",
   authenticate,
-  requireRoles(Role.EMPLOYEE),
+  requireRoles(Role.EMPLOYEE, Role.HR),
   receiveOnboardingDocument,
   uploadMyOnboardingDocument,
 );

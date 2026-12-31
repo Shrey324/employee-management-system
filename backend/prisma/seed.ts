@@ -138,6 +138,15 @@ async function seed() {
       },
       update: { name: "Engineering", isActive: true },
     }),
+    prisma.department.upsert({
+      where: { code: "HR" },
+      create: {
+        code: "HR",
+        name: "Human Resources",
+        description: "Human resources and employee support",
+      },
+      update: { name: "Human Resources", isActive: true },
+    }),
   ]);
   const departmentIdByCode = new Map(departments.map((department) => [department.code, department.id]));
 

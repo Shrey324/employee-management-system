@@ -19,6 +19,12 @@ interface NavigationItem {
   icon: NavigationIconName;
 }
 
+interface HrNavigationSection {
+  id: "hr-management" | "my-space";
+  label: string;
+  items: NavigationItem[];
+}
+
 interface EmployeeProfileResponse {
   data: {
     firstName: string;
@@ -75,6 +81,7 @@ function getDisplayInitials(name: string): string {
 }
 
 function getPageTitle(pathname: string, role?: UserRole): string {
+  if (pathname === "/my-attendance") return "My Attendance";
   if (pathname === "/attendance" || pathname.startsWith("/attendance/")) {
     return pathname === "/attendance" && role === "EMPLOYEE"
       ? "My Attendance"
@@ -89,6 +96,44 @@ function getPageTitle(pathname: string, role?: UserRole): string {
   return "Dashboard";
 }
 
+function isRouteOrChild(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+function NavigationLinks({
+  items,
+  label,
+  onNavigate,
+  hidden = false,
+}: {
+  items: NavigationItem[];
+  label: string;
+  onNavigate: () => void;
+  hidden?: boolean;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className="dashboard-navigation"
+      hidden={hidden}
+    >
+      {items.map((item) => (
+        <NavLink
+          className={({ isActive }) =>
+            `dashboard-nav-link${isActive ? " is-active" : ""}`
+          }
+          key={item.to}
+          onClick={onNavigate}
+          to={item.to}
+        >
+          <NavigationIcon name={item.icon} />
+          <span>{item.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export function DashboardLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -97,6 +142,8 @@ export function DashboardLayout() {
   const [profileNameError, setProfileNameError] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [hrManagementExpanded, setHrManagementExpanded] = useState(true);
+  const [mySpaceExpanded, setMySpaceExpanded] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -129,6 +176,26 @@ export function DashboardLayout() {
     setProfileMenuOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (user?.role !== "HR") return;
+
+    const managementRoutes = [
+      "/dashboard",
+      "/employees",
+      "/attendance",
+      "/onboarding",
+      "/departments",
+    ];
+    const mySpaceRoutes = ["/my-attendance", "/profile", "/my-onboarding"];
+
+    if (managementRoutes.some((route) => isRouteOrChild(location.pathname, route))) {
+      setHrManagementExpanded(true);
+    }
+    if (mySpaceRoutes.some((route) => isRouteOrChild(location.pathname, route))) {
+      setMySpaceExpanded(true);
+    }
+  }, [location.pathname, user?.role]);
+
   const displayName = employeeName ?? user?.email ?? "Team member";
   const roleLabel = user ? roleLabels[user.role] : "Team member";
   const navigationItems: NavigationItem[] = [
@@ -156,10 +223,12 @@ export function DashboardLayout() {
       to: "/onboarding",
       icon: "employees",
     });
-  } else if (user?.role === "EMPLOYEE") {
+  }
+
+  if (user?.role === "HR" || user?.role === "EMPLOYEE") {
     navigationItems.push({
       label: "My Attendance",
-      to: "/attendance",
+      to: user.role === "EMPLOYEE" ? "/attendance" : "/my-attendance",
       icon: "attendance",
     });
     navigationItems.push({
@@ -172,6 +241,43 @@ export function DashboardLayout() {
       to: "/profile",
       icon: "profile",
     });
+  }
+
+  const hrNavigationSections: HrNavigationSection[] = [
+    {
+      id: "hr-management",
+      label: "HR MANAGEMENT",
+      items: [
+        { label: "Dashboard", to: "/dashboard", icon: "dashboard" },
+        { label: "Employees", to: "/employees", icon: "employees" },
+        { label: "Attendance", to: "/attendance", icon: "attendance" },
+        { label: "Onboarding", to: "/onboarding", icon: "employees" },
+        { label: "Departments", to: "/departments", icon: "employees" },
+      ],
+    },
+    {
+      id: "my-space",
+      label: "MY SPACE",
+      items: [
+        { label: "My Attendance", to: "/my-attendance", icon: "attendance" },
+        { label: "My Profile", to: "/profile", icon: "profile" },
+        { label: "My Onboarding", to: "/my-onboarding", icon: "employees" },
+      ],
+    },
+  ];
+
+  function isHrSectionExpanded(sectionId: HrNavigationSection["id"]): boolean {
+    return sectionId === "hr-management"
+      ? hrManagementExpanded
+      : mySpaceExpanded;
+  }
+
+  function toggleHrSection(sectionId: HrNavigationSection["id"]): void {
+    if (sectionId === "hr-management") {
+      setHrManagementExpanded((expanded) => !expanded);
+    } else {
+      setMySpaceExpanded((expanded) => !expanded);
+    }
   }
 
   function handleLogout(): void {
@@ -209,22 +315,57 @@ export function DashboardLayout() {
           </span>
         </Link>
 
-        <div className="dashboard-nav-label">WORKSPACE</div>
-        <nav aria-label="Workspace navigation" className="dashboard-navigation">
-          {navigationItems.map((item) => (
-            <NavLink
-              className={({ isActive }) =>
-                `dashboard-nav-link${isActive ? " is-active" : ""}`
-              }
-              key={item.to}
-              onClick={() => setMobileNavigationOpen(false)}
-              to={item.to}
-            >
-              <NavigationIcon name={item.icon} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
+        {user?.role === "HR" ? (
+          <div className="dashboard-nav-sections">
+            {hrNavigationSections.map((section) => {
+              const expanded = isHrSectionExpanded(section.id);
+              const navigationId = `dashboard-nav-${section.id}`;
+              return (
+                <section className="dashboard-nav-section" key={section.id}>
+                  <button
+                    aria-controls={navigationId}
+                    aria-expanded={expanded}
+                    aria-label={`${expanded ? "Collapse" : "Expand"} ${section.label}`}
+                    className="dashboard-nav-section-toggle"
+                    onClick={() => toggleHrSection(section.id)}
+                    type="button"
+                  >
+                    <span>{section.label}</span>
+                    <svg
+                      aria-hidden="true"
+                      className={`dashboard-nav-section-chevron${expanded ? " is-expanded" : ""}`}
+                      fill="none"
+                      viewBox="0 0 16 16"
+                    >
+                      <path
+                        d="m4 6 4 4 4-4"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                  </button>
+                  <NavigationLinks
+                    hidden={!expanded}
+                    items={section.items}
+                    label={`${section.label} navigation`}
+                    onNavigate={() => setMobileNavigationOpen(false)}
+                  />
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            <div className="dashboard-nav-label">WORKSPACE</div>
+            <NavigationLinks
+              items={navigationItems}
+              label="Workspace navigation"
+              onNavigate={() => setMobileNavigationOpen(false)}
+            />
+          </>
+        )}
 
         <div className="dashboard-sidebar-footer">
           <span className="dashboard-status-indicator" aria-hidden="true" />

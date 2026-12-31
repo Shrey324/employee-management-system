@@ -92,7 +92,8 @@ export function AppRoutes() {
               <Route path="/onboarding/:id" element={<OnboardingDetails />} />
               <Route path="/onboarding" element={<Onboarding />} />
             </Route>
-            <Route element={<RoleProtectedRoute allowedRoles={["EMPLOYEE"]} />}>
+            <Route element={<RoleProtectedRoute allowedRoles={["HR", "EMPLOYEE"]} />}>
+              <Route path="/my-attendance" element={<MyAttendance />} />
               <Route path="/profile" element={<MyProfile />} />
               <Route path="/my-onboarding" element={<MyOnboarding />} />
             </Route>

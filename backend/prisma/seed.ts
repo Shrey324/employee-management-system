@@ -273,7 +273,7 @@ async function seed() {
     }
 
     const managerId = account.managerEmployeeNumber
-      ? employeeIdByNumber.get(account.managerEmployeeNumber)
+      ? employeeIdByNumber.get(account.managerEmployeeNumber) ?? null
       : null;
     if (account.managerEmployeeNumber && !managerId) {
       throw new Error(`Manager must be seeded first: ${account.managerEmployeeNumber}`);
@@ -382,8 +382,7 @@ async function seed() {
     ["POLICIES", "Acknowledge company policies", "Record acknowledgement of company policies."],
     ["MANAGER_INTRO", "Meet the manager", "Schedule an introduction with the employee's manager."],
   ] as const;
-  for (let index = 0; index < onboardingTasks.length; index += 1) {
-    const [code, title, description] = onboardingTasks[index];
+  for (const [index, [code, title, description]] of onboardingTasks.entries()) {
     if (!code || !title || !description) {
       continue;
     }
@@ -456,8 +455,7 @@ async function seed() {
     ["KNOWLEDGE_TRANSFER", "Complete knowledge transfer", "Document handover and transfer outstanding work."],
     ["FINAL_SETTLEMENT", "Complete final settlement", "Prepare and record final payroll and settlement."],
   ] as const;
-  for (let index = 0; index < exitTasks.length; index += 1) {
-    const [code, title, description] = exitTasks[index];
+  for (const [index, [code, title, description]] of exitTasks.entries()) {
     if (!code || !title || !description) {
       continue;
     }
